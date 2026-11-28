@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+backend/db.sqlite3
+backend/staticfiles/
+backend/media/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Ferramentas locais de desenvolvimento (uv baixado no bootstrap)
+.tools/
+.tmp/
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Editores e SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

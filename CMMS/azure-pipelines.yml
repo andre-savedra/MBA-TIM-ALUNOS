@@ -1,0 +1,129 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - openspec/**
+      - docs/**
+      - README.md
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  # Variáveis sensíveis vêm do variable group ligado ao Key Vault.
+  - group: cmms-senai-secrets
+  - name: pythonVersion
+    value: '3.13'
+  - name: nodeVersion
+    value: '20.x'
+  - name: backendDir
+    value: 'backend'
+  - name: frontendDir
+    value: 'frontend'
+
+stages:
+  - stage: Quality
+    displayName: 'Lint e testes'
+    jobs:
+      - job: Backend
+        displayName: 'Backend (lint + testes + PostgreSQL)'
+        pool:
+          vmImage: 'ubuntu-latest'
+        services:
+          postgres:
+            image: postgres:16
+            env:
+              POSTGRES_USER: cmms
+              POSTGRES_PASSWORD: cmms
+              POSTGRES_DB: cmms_test
+            ports:
+              - 5432:5432
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              echo "##vso[task.prependpath]$HOME/.local/bin"
+            displayName: 'Instalar uv'
+          - script: |
+              cd $(backendDir)
+              uv sync --group dev
+              uv run ruff check .
+            displayName: 'Instalar dependências e lint'
+          - script: |
+              cd $(backendDir)
+              uv run pytest
+            displayName: 'Testes com SQLite'
+            env:
+              SECRET_KEY: 'ci-only-secret-key'
+          - script: |
+              cd $(backendDir)
+              uv run pytest
+            displayName: 'Testes com PostgreSQL'
+            env:
+              SECRET_KEY: 'ci-only-secret-key'
+              DATABASE_URL: 'postgres://cmms:cmms@localhost:5432/cmms_test'
+
+      - job: Frontend
+        displayName: 'Frontend (lint + tipos + testes)'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: UseNode@1
+            inputs:
+              version: '$(nodeVersion)'
+          - script: |
+              cd $(frontendDir)
+              npm ci
+              npm run lint
+              npm run typecheck
+              npm run test
+            displayName: 'Instalar, lint, tipos e testes'
+          - script: |
+              cd $(frontendDir)
+              npm run build
+            displayName: 'Build do frontend'
+          - publish: $(frontendDir)/dist
+            artifact: frontend-dist
+
+  - stage: Deploy
+    displayName: 'Deploy no Azure Web App'
+    dependsOn: Quality
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: WebApp
+        environment: 'cmms-senai-production'
+        pool:
+          vmImage: 'ubuntu-latest'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '$(pythonVersion)'
+                - script: |
+                    cd $(backendDir)
+                    curl -LsSf https://astral.sh/uv/install.sh | sh
+                    echo "##vso[task.prependpath]$HOME/.local/bin"
+                    uv sync --no-dev
+                  displayName: 'Preparar backend'
+                - download: current
+                  artifact: frontend-dist
+                - task: CopyFiles@2
+                  inputs:
+                    sourceFolder: '$(Pipeline.Workspace)/frontend-dist'
+                    targetFolder: '$(Build.SourcesDirectory)/$(frontendDir)/dist'
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: 'cmms-senai-connection'
+                    appType: 'webAppLinux'
+                    appName: '$(CMMS_WEBAPP_NAME)'
+                    package: '$(Build.SourcesDirectory)'
+                    startupCommand: 'bash scripts/startup.sh'
