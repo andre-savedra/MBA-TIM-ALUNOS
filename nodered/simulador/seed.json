@@ -1,0 +1,4222 @@
+{
+  "metadata": {
+    "simulated": true,
+    "timeRange": {
+      "initial_timestamp": "2026-10-31T12:00:00.000Z",
+      "final_timestamp": "2026-10-31T14:00:00.000Z"
+    }
+  },
+  "sites": [
+    {
+      "id": "100000000000000000000001",
+      "siteId": "100000000000000000000001",
+      "name": "SENAI_DEMO",
+      "description": "Unidade fictícia"
+    }
+  ],
+  "plants": [
+    {
+      "id": "200000000000000000000001",
+      "plantId": "200000000000000000000001",
+      "siteId": "100000000000000000000001",
+      "name": "Bancada_DEMO",
+      "description": "Planta fictícia",
+      "geolocation": "-22.90,-47.06"
+    },
+    {
+      "id": "200000000000000000000002",
+      "plantId": "200000000000000000000002",
+      "siteId": "100000000000000000000001",
+      "name": "Planta_vazia",
+      "description": "Teste 204",
+      "geolocation": ""
+    }
+  ],
+  "devices": [
+    {
+      "id": "300000000000000000000001",
+      "deviceId": "300000000000000000000001",
+      "name": "Motor_01",
+      "description": "Ativo fictício SENAI",
+      "parentId": "200000000000000000000001",
+      "tags": [
+        {
+          "key": "DeviceRecipe",
+          "value": "group_motor"
+        },
+        {
+          "key": "hierarchy",
+          "value": "device"
+        }
+      ],
+      "connectionInfo": {
+        "connected": true
+      }
+    },
+    {
+      "id": "300000000000000000000002",
+      "deviceId": "300000000000000000000002",
+      "name": "Motor_02",
+      "description": "Ativo fictício SENAI",
+      "parentId": "200000000000000000000001",
+      "tags": [
+        {
+          "key": "DeviceRecipe",
+          "value": "group_motor"
+        },
+        {
+          "key": "hierarchy",
+          "value": "device"
+        }
+      ],
+      "connectionInfo": {
+        "connected": true
+      }
+    }
+  ],
+  "sensors": [
+    {
+      "id": "400000000000000000000001",
+      "sensorId": "400000000000000000000001",
+      "deviceId": "300000000000000000000001",
+      "name": "MotorScan_DEMO_01",
+      "attributes": [
+        "surfaceTemperature",
+        "velX",
+        "velY",
+        "velZ",
+        "speed"
+      ]
+    },
+    {
+      "id": "400000000000000000000002",
+      "sensorId": "400000000000000000000002",
+      "deviceId": "300000000000000000000002",
+      "name": "MotorScan_DEMO_02",
+      "attributes": [
+        "surfaceTemperature",
+        "velX",
+        "velY",
+        "velZ",
+        "speed"
+      ]
+    },
+    {
+      "id": "0cdf340984cbae93dcc4d193",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "deviceId": "300000000000000000000002",
+      "name": "MotorScan_Aula4",
+      "attributes": [
+        "surfaceTemperature",
+        "velX",
+        "velY",
+        "velZ",
+        "speed"
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "id": "1-0",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:00:00.000Z",
+      "data": {
+        "surfaceTemperature": 41,
+        "velX": 2.2,
+        "velY": 1.8,
+        "velZ": 2.1,
+        "speed": 1780
+      }
+    },
+    {
+      "id": "1-1",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:10:00.000Z",
+      "data": {
+        "surfaceTemperature": 41.3
+      }
+    },
+    {
+      "id": "1-2",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:20:00.000Z",
+      "data": {
+        "surfaceTemperature": 41.6
+      }
+    },
+    {
+      "id": "1-3",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:30:00.000Z",
+      "data": {
+        "surfaceTemperature": 41.9
+      }
+    },
+    {
+      "id": "1-4",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:40:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.2
+      }
+    },
+    {
+      "id": "1-5",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T12:50:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.5
+      }
+    },
+    {
+      "id": "1-6",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:00:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.8,
+        "velX": 2.5,
+        "velY": 1.8,
+        "velZ": 2.1,
+        "speed": 1780
+      }
+    },
+    {
+      "id": "1-7",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:10:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.1
+      }
+    },
+    {
+      "id": "1-8",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:20:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.4
+      }
+    },
+    {
+      "id": "1-9",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:30:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.7
+      }
+    },
+    {
+      "id": "1-10",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:40:00.000Z",
+      "data": {
+        "surfaceTemperature": 44
+      }
+    },
+    {
+      "id": "1-11",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-10-31T13:50:00.000Z",
+      "data": {
+        "surfaceTemperature": 44.3
+      }
+    },
+    {
+      "id": "2-0",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:00:00.000Z",
+      "data": {
+        "surfaceTemperature": 42,
+        "velX": 2.4,
+        "velY": 1.8,
+        "velZ": 2.1,
+        "speed": 1780
+      }
+    },
+    {
+      "id": "2-1",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:10:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.3
+      }
+    },
+    {
+      "id": "2-2",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:20:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.6
+      }
+    },
+    {
+      "id": "2-3",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:30:00.000Z",
+      "data": {
+        "surfaceTemperature": 42.9
+      }
+    },
+    {
+      "id": "2-4",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:40:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.2
+      }
+    },
+    {
+      "id": "2-5",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T12:50:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.5
+      }
+    },
+    {
+      "id": "2-6",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:00:00.000Z",
+      "data": {
+        "surfaceTemperature": 43.8,
+        "velX": 2.7,
+        "velY": 1.8,
+        "velZ": 2.1,
+        "speed": 1780
+      }
+    },
+    {
+      "id": "2-7",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:10:00.000Z",
+      "data": {
+        "surfaceTemperature": 44.1
+      }
+    },
+    {
+      "id": "2-8",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:20:00.000Z",
+      "data": {
+        "surfaceTemperature": 44.4
+      }
+    },
+    {
+      "id": "2-9",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:30:00.000Z",
+      "data": {
+        "surfaceTemperature": 44.7
+      }
+    },
+    {
+      "id": "2-10",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:40:00.000Z",
+      "data": {
+        "surfaceTemperature": 45
+      }
+    },
+    {
+      "id": "2-11",
+      "sensorId": "400000000000000000000002",
+      "timestamp": "2026-10-31T13:50:00.000Z",
+      "data": {
+        "surfaceTemperature": 45.3
+      }
+    },
+    {
+      "id": "aula4-0",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:17:09.660Z",
+      "data": {
+        "surfaceTemperature": 44.856,
+        "velX": 1.739,
+        "velY": 2.355,
+        "velZ": 1.89,
+        "accelerationX": 0.116,
+        "accelerationY": 0.353,
+        "accelerationZ": 0.278,
+        "speed": 1785.657,
+        "fundamentalFrequency": 60,
+        "operationTime": 0,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:17:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-1",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:18:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.884,
+        "velX": 2.033,
+        "velY": 2.614,
+        "velZ": 2.791,
+        "accelerationX": 0.12,
+        "accelerationY": 0.114,
+        "accelerationZ": 0.422,
+        "speed": 1751.293,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.01667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:18:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-2",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:19:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.681,
+        "velX": 1.722,
+        "velY": 1.574,
+        "velZ": 1.186,
+        "accelerationX": 0.406,
+        "accelerationY": 0.365,
+        "accelerationZ": 0.197,
+        "speed": 1759.228,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.03333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:19:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-3",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:20:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.755,
+        "velX": 1.929,
+        "velY": 2.614,
+        "velZ": 1.243,
+        "accelerationX": 0.354,
+        "accelerationY": 0.359,
+        "accelerationZ": 0.213,
+        "speed": 1766.641,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.05,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:20:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-4",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:21:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.549,
+        "velX": 2.696,
+        "velY": 3,
+        "velZ": 2.054,
+        "accelerationX": 0.27,
+        "accelerationY": 0.206,
+        "accelerationZ": 0.457,
+        "speed": 1766.852,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.06667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:21:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-5",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:22:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.849,
+        "velX": 2.797,
+        "velY": 2.114,
+        "velZ": 1.95,
+        "accelerationX": 0.14,
+        "accelerationY": 0.22,
+        "accelerationZ": 0.487,
+        "speed": 1786.548,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.08333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:22:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-6",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:23:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.615,
+        "velX": 1.681,
+        "velY": 2.526,
+        "velZ": 1.029,
+        "accelerationX": 0.115,
+        "accelerationY": 0.492,
+        "accelerationZ": 0.181,
+        "speed": 1752.824,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.1,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:23:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-7",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:24:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.451,
+        "velX": 1,
+        "velY": 1.925,
+        "velZ": 2.601,
+        "accelerationX": 0.172,
+        "accelerationY": 0.413,
+        "accelerationZ": 0.499,
+        "speed": 1774.038,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.11667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:24:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-8",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:25:09.660Z",
+      "data": {
+        "surfaceTemperature": 44.978,
+        "velX": 2.929,
+        "velY": 2.317,
+        "velZ": 1.857,
+        "accelerationX": 0.391,
+        "accelerationY": 0.269,
+        "accelerationZ": 0.488,
+        "speed": 1772.595,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.13333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:25:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-9",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:26:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.634,
+        "velX": 1.822,
+        "velY": 1.28,
+        "velZ": 2.884,
+        "accelerationX": 0.233,
+        "accelerationY": 0.412,
+        "accelerationZ": 0.414,
+        "speed": 1783.437,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.15,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:26:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-10",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:27:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.924,
+        "velX": 2.489,
+        "velY": 1.453,
+        "velZ": 1.756,
+        "accelerationX": 0.156,
+        "accelerationY": 0.19,
+        "accelerationZ": 0.444,
+        "speed": 1762.17,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.16667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:27:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-11",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:28:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.575,
+        "velX": 1.32,
+        "velY": 1.13,
+        "velZ": 2.14,
+        "accelerationX": 0.398,
+        "accelerationY": 0.228,
+        "accelerationZ": 0.163,
+        "speed": 1786.457,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.18333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:28:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-12",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:29:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.159,
+        "velX": 2.914,
+        "velY": 1.792,
+        "velZ": 1.15,
+        "accelerationX": 0.405,
+        "accelerationY": 0.158,
+        "accelerationZ": 0.135,
+        "speed": 1756.82,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.2,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:29:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-13",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:30:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.307,
+        "velX": 1.174,
+        "velY": 2.983,
+        "velZ": 1.481,
+        "accelerationX": 0.459,
+        "accelerationY": 0.462,
+        "accelerationZ": 0.4,
+        "speed": 1768.444,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.21667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:30:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-14",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:31:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.609,
+        "velX": 1.668,
+        "velY": 2.256,
+        "velZ": 1.161,
+        "accelerationX": 0.214,
+        "accelerationY": 0.496,
+        "accelerationZ": 0.212,
+        "speed": 1775.227,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.23333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:31:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-15",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:32:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.339,
+        "velX": 1.426,
+        "velY": 2.074,
+        "velZ": 1.845,
+        "accelerationX": 0.143,
+        "accelerationY": 0.207,
+        "accelerationZ": 0.453,
+        "speed": 1765.7,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.25,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:32:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-16",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:33:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.567,
+        "velX": 1.628,
+        "velY": 2.593,
+        "velZ": 1.979,
+        "accelerationX": 0.353,
+        "accelerationY": 0.248,
+        "accelerationZ": 0.483,
+        "speed": 1768.769,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.26667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:33:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-17",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:34:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.062,
+        "velX": 1.494,
+        "velY": 1.74,
+        "velZ": 2.415,
+        "accelerationX": 0.265,
+        "accelerationY": 0.212,
+        "accelerationZ": 0.361,
+        "speed": 1760.951,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.28333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:34:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-18",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:35:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.83,
+        "velX": 2.998,
+        "velY": 2.034,
+        "velZ": 1.911,
+        "accelerationX": 0.41,
+        "accelerationY": 0.297,
+        "accelerationZ": 0.238,
+        "speed": 1779.07,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.3,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:35:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-19",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:36:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.488,
+        "velX": 1.179,
+        "velY": 1.121,
+        "velZ": 1.266,
+        "accelerationX": 0.386,
+        "accelerationY": 0.176,
+        "accelerationZ": 0.161,
+        "speed": 1779.317,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.31667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:36:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-20",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:37:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.014,
+        "velX": 2.512,
+        "velY": 2.867,
+        "velZ": 1.114,
+        "accelerationX": 0.476,
+        "accelerationY": 0.347,
+        "accelerationZ": 0.346,
+        "speed": 1783.599,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.33333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:37:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-21",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:38:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.956,
+        "velX": 2.073,
+        "velY": 1.501,
+        "velZ": 1.809,
+        "accelerationX": 0.318,
+        "accelerationY": 0.379,
+        "accelerationZ": 0.305,
+        "speed": 1772.21,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.35,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:38:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-22",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:39:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.626,
+        "velX": 2.345,
+        "velY": 2.863,
+        "velZ": 1.019,
+        "accelerationX": 0.457,
+        "accelerationY": 0.408,
+        "accelerationZ": 0.198,
+        "speed": 1765.664,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.36667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:39:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-23",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:40:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.234,
+        "velX": 2.469,
+        "velY": 1.039,
+        "velZ": 1.118,
+        "accelerationX": 0.104,
+        "accelerationY": 0.14,
+        "accelerationZ": 0.113,
+        "speed": 1776.767,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.38333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:40:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-24",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:41:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.992,
+        "velX": 2.378,
+        "velY": 2.846,
+        "velZ": 1.864,
+        "accelerationX": 0.201,
+        "accelerationY": 0.174,
+        "accelerationZ": 0.336,
+        "speed": 1783.464,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.4,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:41:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-25",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:42:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.85,
+        "velX": 1.877,
+        "velY": 1.275,
+        "velZ": 1.181,
+        "accelerationX": 0.4,
+        "accelerationY": 0.298,
+        "accelerationZ": 0.354,
+        "speed": 1769.905,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.41667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:42:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-26",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:43:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.275,
+        "velX": 2.244,
+        "velY": 2.123,
+        "velZ": 1.316,
+        "accelerationX": 0.102,
+        "accelerationY": 0.35,
+        "accelerationZ": 0.404,
+        "speed": 1769.139,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.43333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:43:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-27",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:44:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.814,
+        "velX": 1.521,
+        "velY": 1.176,
+        "velZ": 2.254,
+        "accelerationX": 0.243,
+        "accelerationY": 0.436,
+        "accelerationZ": 0.192,
+        "speed": 1758.198,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.45,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:44:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-28",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:45:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.319,
+        "velX": 2.467,
+        "velY": 2.006,
+        "velZ": 2.318,
+        "accelerationX": 0.105,
+        "accelerationY": 0.327,
+        "accelerationZ": 0.499,
+        "speed": 1759.343,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.46667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:45:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-29",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:46:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.368,
+        "velX": 1.926,
+        "velY": 1.905,
+        "velZ": 2.435,
+        "accelerationX": 0.162,
+        "accelerationY": 0.371,
+        "accelerationZ": 0.427,
+        "speed": 1773.182,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.48333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:46:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-30",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:47:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.048,
+        "velX": 2.397,
+        "velY": 1.33,
+        "velZ": 1.473,
+        "accelerationX": 0.283,
+        "accelerationY": 0.272,
+        "accelerationZ": 0.299,
+        "speed": 1756.761,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.5,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:47:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-31",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:48:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.715,
+        "velX": 2.067,
+        "velY": 1.808,
+        "velZ": 1.749,
+        "accelerationX": 0.16,
+        "accelerationY": 0.337,
+        "accelerationZ": 0.229,
+        "speed": 1787.071,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.51667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:48:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-32",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:49:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.721,
+        "velX": 2.356,
+        "velY": 1.413,
+        "velZ": 2.208,
+        "accelerationX": 0.388,
+        "accelerationY": 0.111,
+        "accelerationZ": 0.194,
+        "speed": 1766.971,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.53333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:49:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-33",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:50:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.457,
+        "velX": 1.143,
+        "velY": 2.217,
+        "velZ": 1.322,
+        "accelerationX": 0.42,
+        "accelerationY": 0.427,
+        "accelerationZ": 0.126,
+        "speed": 1776.687,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.55,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:50:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-34",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:51:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.844,
+        "velX": 2.59,
+        "velY": 1.339,
+        "velZ": 2.971,
+        "accelerationX": 0.164,
+        "accelerationY": 0.17,
+        "accelerationZ": 0.328,
+        "speed": 1765.486,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.56667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:51:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-35",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:52:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.057,
+        "velX": 1.102,
+        "velY": 2.019,
+        "velZ": 2.984,
+        "accelerationX": 0.413,
+        "accelerationY": 0.292,
+        "accelerationZ": 0.303,
+        "speed": 1762.654,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.58333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:52:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-36",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:53:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.246,
+        "velX": 1.435,
+        "velY": 1.554,
+        "velZ": 2.801,
+        "accelerationX": 0.465,
+        "accelerationY": 0.176,
+        "accelerationZ": 0.3,
+        "speed": 1782.441,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.6,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:53:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-37",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:54:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.014,
+        "velX": 1.328,
+        "velY": 1.804,
+        "velZ": 1.713,
+        "accelerationX": 0.448,
+        "accelerationY": 0.233,
+        "accelerationZ": 0.476,
+        "speed": 1773.738,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.61667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:54:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-38",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:55:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.112,
+        "velX": 1.886,
+        "velY": 2.675,
+        "velZ": 2.653,
+        "accelerationX": 0.211,
+        "accelerationY": 0.436,
+        "accelerationZ": 0.137,
+        "speed": 1752.795,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.63333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:55:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-39",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:56:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.396,
+        "velX": 1.922,
+        "velY": 2.53,
+        "velZ": 2.219,
+        "accelerationX": 0.423,
+        "accelerationY": 0.319,
+        "accelerationZ": 0.286,
+        "speed": 1774.993,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.65,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:56:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-40",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:57:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.52,
+        "velX": 2.501,
+        "velY": 1.751,
+        "velZ": 1.893,
+        "accelerationX": 0.271,
+        "accelerationY": 0.351,
+        "accelerationZ": 0.381,
+        "speed": 1767.742,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.66667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:57:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-41",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:58:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.583,
+        "velX": 2.287,
+        "velY": 1.254,
+        "velZ": 1.443,
+        "accelerationX": 0.164,
+        "accelerationY": 0.1,
+        "accelerationZ": 0.125,
+        "speed": 1772.575,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.68333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:58:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-42",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T04:59:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.292,
+        "velX": 2.763,
+        "velY": 2.502,
+        "velZ": 1.393,
+        "accelerationX": 0.131,
+        "accelerationY": 0.125,
+        "accelerationZ": 0.347,
+        "speed": 1776.009,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.7,
+        "status": true,
+        "lastTimestamp": "2026-11-28T04:59:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-43",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:00:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.109,
+        "velX": 1.206,
+        "velY": 2.673,
+        "velZ": 2.277,
+        "accelerationX": 0.203,
+        "accelerationY": 0.306,
+        "accelerationZ": 0.108,
+        "speed": 1771.173,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.71667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:00:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-44",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:01:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.553,
+        "velX": 2.922,
+        "velY": 1.995,
+        "velZ": 2.77,
+        "accelerationX": 0.43,
+        "accelerationY": 0.406,
+        "accelerationZ": 0.374,
+        "speed": 1754.891,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.73333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:01:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-45",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:02:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.41,
+        "velX": 2.469,
+        "velY": 1.884,
+        "velZ": 2.216,
+        "accelerationX": 0.111,
+        "accelerationY": 0.276,
+        "accelerationZ": 0.278,
+        "speed": 1760.8,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.75,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:02:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-46",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:03:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.468,
+        "velX": 2.318,
+        "velY": 2.788,
+        "velZ": 2.932,
+        "accelerationX": 0.334,
+        "accelerationY": 0.331,
+        "accelerationZ": 0.28,
+        "speed": 1778.678,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.76667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:03:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-47",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:04:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.191,
+        "velX": 1.952,
+        "velY": 1.903,
+        "velZ": 2.384,
+        "accelerationX": 0.45,
+        "accelerationY": 0.313,
+        "accelerationZ": 0.44,
+        "speed": 1763.53,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.78333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:04:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-48",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:05:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.158,
+        "velX": 2.21,
+        "velY": 2.876,
+        "velZ": 2.192,
+        "accelerationX": 0.369,
+        "accelerationY": 0.387,
+        "accelerationZ": 0.367,
+        "speed": 1767.478,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.8,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:05:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-49",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:06:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.721,
+        "velX": 1.374,
+        "velY": 2.205,
+        "velZ": 1.496,
+        "accelerationX": 0.298,
+        "accelerationY": 0.361,
+        "accelerationZ": 0.411,
+        "speed": 1758.537,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.81667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:06:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-50",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:07:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.794,
+        "velX": 2.613,
+        "velY": 1.323,
+        "velZ": 1.261,
+        "accelerationX": 0.206,
+        "accelerationY": 0.471,
+        "accelerationZ": 0.252,
+        "speed": 1788.807,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.83333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:07:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-51",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:08:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.714,
+        "velX": 2.879,
+        "velY": 1.804,
+        "velZ": 2.798,
+        "accelerationX": 0.296,
+        "accelerationY": 0.168,
+        "accelerationZ": 0.214,
+        "speed": 1755.595,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.85,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:08:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-52",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:09:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.74,
+        "velX": 2.246,
+        "velY": 2.852,
+        "velZ": 1.109,
+        "accelerationX": 0.289,
+        "accelerationY": 0.157,
+        "accelerationZ": 0.162,
+        "speed": 1755.641,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.86667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:09:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-53",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:10:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.326,
+        "velX": 1.965,
+        "velY": 1.304,
+        "velZ": 2.764,
+        "accelerationX": 0.38,
+        "accelerationY": 0.411,
+        "accelerationZ": 0.394,
+        "speed": 1779.961,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.88333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:10:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-54",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:11:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.083,
+        "velX": 2.023,
+        "velY": 1.232,
+        "velZ": 2.466,
+        "accelerationX": 0.422,
+        "accelerationY": 0.251,
+        "accelerationZ": 0.332,
+        "speed": 1787.247,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.9,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:11:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-55",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:12:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.249,
+        "velX": 2.721,
+        "velY": 1.281,
+        "velZ": 2.657,
+        "accelerationX": 0.237,
+        "accelerationY": 0.367,
+        "accelerationZ": 0.42,
+        "speed": 1784.47,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.91667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:12:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-56",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:13:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.418,
+        "velX": 2.085,
+        "velY": 1.466,
+        "velZ": 1.703,
+        "accelerationX": 0.21,
+        "accelerationY": 0.279,
+        "accelerationZ": 0.181,
+        "speed": 1751.353,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.93333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:13:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-57",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:14:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.28,
+        "velX": 1.911,
+        "velY": 2.468,
+        "velZ": 2.794,
+        "accelerationX": 0.131,
+        "accelerationY": 0.202,
+        "accelerationZ": 0.101,
+        "speed": 1757.204,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.95,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:14:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-58",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:15:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.058,
+        "velX": 2.464,
+        "velY": 1.841,
+        "velZ": 1.498,
+        "accelerationX": 0.356,
+        "accelerationY": 0.189,
+        "accelerationZ": 0.177,
+        "speed": 1775.956,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.96667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:15:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-59",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:16:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.016,
+        "velX": 1.43,
+        "velY": 2.46,
+        "velZ": 2.684,
+        "accelerationX": 0.435,
+        "accelerationY": 0.409,
+        "accelerationZ": 0.222,
+        "speed": 1788.906,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.98333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:16:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-60",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:17:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.365,
+        "velX": 1.753,
+        "velY": 2.515,
+        "velZ": 1.115,
+        "accelerationX": 0.316,
+        "accelerationY": 0.442,
+        "accelerationZ": 0.18,
+        "speed": 1755.486,
+        "fundamentalFrequency": 60,
+        "operationTime": 1,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:17:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-61",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:18:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.38,
+        "velX": 2.566,
+        "velY": 2.258,
+        "velZ": 1.826,
+        "accelerationX": 0.439,
+        "accelerationY": 0.152,
+        "accelerationZ": 0.281,
+        "speed": 1757.127,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.01667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:18:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-62",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:19:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.767,
+        "velX": 1.249,
+        "velY": 2.457,
+        "velZ": 2.022,
+        "accelerationX": 0.254,
+        "accelerationY": 0.456,
+        "accelerationZ": 0.163,
+        "speed": 1772.771,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.03333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:19:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-63",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:20:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.907,
+        "velX": 2.711,
+        "velY": 1.377,
+        "velZ": 2.313,
+        "accelerationX": 0.298,
+        "accelerationY": 0.321,
+        "accelerationZ": 0.374,
+        "speed": 1769.491,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.05,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:20:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-64",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:21:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.654,
+        "velX": 1.649,
+        "velY": 2.168,
+        "velZ": 1.254,
+        "accelerationX": 0.395,
+        "accelerationY": 0.341,
+        "accelerationZ": 0.297,
+        "speed": 1777.285,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.06667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:21:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-65",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:22:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.513,
+        "velX": 1.431,
+        "velY": 2.86,
+        "velZ": 1.284,
+        "accelerationX": 0.112,
+        "accelerationY": 0.189,
+        "accelerationZ": 0.123,
+        "speed": 1765.883,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.08333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:22:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-66",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:23:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.981,
+        "velX": 1.797,
+        "velY": 2.628,
+        "velZ": 2.745,
+        "accelerationX": 0.111,
+        "accelerationY": 0.206,
+        "accelerationZ": 0.212,
+        "speed": 1762.666,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.1,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:23:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-67",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:24:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.119,
+        "velX": 1.898,
+        "velY": 1.231,
+        "velZ": 1.284,
+        "accelerationX": 0.448,
+        "accelerationY": 0.148,
+        "accelerationZ": 0.125,
+        "speed": 1783.502,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.11667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:24:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-68",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:25:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.93,
+        "velX": 2.354,
+        "velY": 2.25,
+        "velZ": 1.108,
+        "accelerationX": 0.196,
+        "accelerationY": 0.113,
+        "accelerationZ": 0.313,
+        "speed": 1768.286,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.13333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:25:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-69",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:26:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.026,
+        "velX": 2.786,
+        "velY": 2.886,
+        "velZ": 2.577,
+        "accelerationX": 0.209,
+        "accelerationY": 0.46,
+        "accelerationZ": 0.246,
+        "speed": 1759.408,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.15,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:26:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-70",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:27:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.614,
+        "velX": 1.03,
+        "velY": 1.955,
+        "velZ": 2.623,
+        "accelerationX": 0.271,
+        "accelerationY": 0.12,
+        "accelerationZ": 0.364,
+        "speed": 1773.206,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.16667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:27:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-71",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:28:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.611,
+        "velX": 2.019,
+        "velY": 2.269,
+        "velZ": 1.028,
+        "accelerationX": 0.152,
+        "accelerationY": 0.442,
+        "accelerationZ": 0.159,
+        "speed": 1776.233,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.18333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:28:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-72",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:29:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.185,
+        "velX": 2.052,
+        "velY": 1.928,
+        "velZ": 2.954,
+        "accelerationX": 0.155,
+        "accelerationY": 0.115,
+        "accelerationZ": 0.153,
+        "speed": 1756.901,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.2,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:29:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-73",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:30:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.966,
+        "velX": 2.74,
+        "velY": 2.553,
+        "velZ": 1.245,
+        "accelerationX": 0.184,
+        "accelerationY": 0.183,
+        "accelerationZ": 0.222,
+        "speed": 1783.743,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.21667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:30:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-74",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:31:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.431,
+        "velX": 1.239,
+        "velY": 2.765,
+        "velZ": 1.807,
+        "accelerationX": 0.364,
+        "accelerationY": 0.339,
+        "accelerationZ": 0.245,
+        "speed": 1782.562,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.23333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:31:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-75",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:32:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.912,
+        "velX": 2.164,
+        "velY": 1.344,
+        "velZ": 1.177,
+        "accelerationX": 0.307,
+        "accelerationY": 0.138,
+        "accelerationZ": 0.197,
+        "speed": 1769.253,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.25,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:32:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-76",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:33:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.855,
+        "velX": 1.066,
+        "velY": 1.548,
+        "velZ": 2.403,
+        "accelerationX": 0.267,
+        "accelerationY": 0.222,
+        "accelerationZ": 0.129,
+        "speed": 1775.864,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.26667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:33:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-77",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:34:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.472,
+        "velX": 1.883,
+        "velY": 1.301,
+        "velZ": 1.382,
+        "accelerationX": 0.192,
+        "accelerationY": 0.446,
+        "accelerationZ": 0.18,
+        "speed": 1765.979,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.28333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:34:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-78",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:35:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.696,
+        "velX": 1.417,
+        "velY": 1.705,
+        "velZ": 2.606,
+        "accelerationX": 0.153,
+        "accelerationY": 0.115,
+        "accelerationZ": 0.49,
+        "speed": 1764.858,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.3,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:35:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-79",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:36:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.325,
+        "velX": 1.786,
+        "velY": 1.491,
+        "velZ": 1.264,
+        "accelerationX": 0.156,
+        "accelerationY": 0.117,
+        "accelerationZ": 0.495,
+        "speed": 1780.07,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.31667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:36:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-80",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:37:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.818,
+        "velX": 2.312,
+        "velY": 1.849,
+        "velZ": 1.667,
+        "accelerationX": 0.364,
+        "accelerationY": 0.488,
+        "accelerationZ": 0.486,
+        "speed": 1751.147,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.33333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:37:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-81",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:38:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.848,
+        "velX": 2.561,
+        "velY": 2.733,
+        "velZ": 2.475,
+        "accelerationX": 0.285,
+        "accelerationY": 0.113,
+        "accelerationZ": 0.454,
+        "speed": 1763.911,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.35,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:38:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-82",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:39:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.375,
+        "velX": 2.734,
+        "velY": 2.789,
+        "velZ": 2.862,
+        "accelerationX": 0.247,
+        "accelerationY": 0.458,
+        "accelerationZ": 0.292,
+        "speed": 1772.368,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.36667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:39:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-83",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:40:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.64,
+        "velX": 1.598,
+        "velY": 2.892,
+        "velZ": 2.162,
+        "accelerationX": 0.124,
+        "accelerationY": 0.167,
+        "accelerationZ": 0.174,
+        "speed": 1765.028,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.38333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:40:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-84",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:41:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.72,
+        "velX": 2.532,
+        "velY": 1.578,
+        "velZ": 2.971,
+        "accelerationX": 0.158,
+        "accelerationY": 0.157,
+        "accelerationZ": 0.431,
+        "speed": 1781.843,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.4,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:41:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-85",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:42:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.673,
+        "velX": 1.641,
+        "velY": 2.547,
+        "velZ": 2.265,
+        "accelerationX": 0.125,
+        "accelerationY": 0.162,
+        "accelerationZ": 0.456,
+        "speed": 1765.93,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.41667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:42:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-86",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:43:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.264,
+        "velX": 2.437,
+        "velY": 2.639,
+        "velZ": 2.427,
+        "accelerationX": 0.42,
+        "accelerationY": 0.318,
+        "accelerationZ": 0.433,
+        "speed": 1759.797,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.43333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:43:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-87",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:44:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.101,
+        "velX": 1.461,
+        "velY": 1.465,
+        "velZ": 1.274,
+        "accelerationX": 0.1,
+        "accelerationY": 0.321,
+        "accelerationZ": 0.116,
+        "speed": 1766.271,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.45,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:44:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-88",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:45:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.58,
+        "velX": 2.348,
+        "velY": 1.294,
+        "velZ": 2.291,
+        "accelerationX": 0.212,
+        "accelerationY": 0.467,
+        "accelerationZ": 0.229,
+        "speed": 1785.232,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.46667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:45:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-89",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:46:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.681,
+        "velX": 1.072,
+        "velY": 2.222,
+        "velZ": 1.78,
+        "accelerationX": 0.481,
+        "accelerationY": 0.173,
+        "accelerationZ": 0.401,
+        "speed": 1753.793,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.48333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:46:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-90",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:47:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.857,
+        "velX": 1.227,
+        "velY": 1.018,
+        "velZ": 1.079,
+        "accelerationX": 0.437,
+        "accelerationY": 0.34,
+        "accelerationZ": 0.227,
+        "speed": 1786.144,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.5,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:47:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-91",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:48:09.660Z",
+      "data": {
+        "surfaceTemperature": 44.642,
+        "velX": 2.788,
+        "velY": 1.186,
+        "velZ": 2.621,
+        "accelerationX": 0.197,
+        "accelerationY": 0.469,
+        "accelerationZ": 0.139,
+        "speed": 1773.741,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.51667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:48:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-92",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:49:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.43,
+        "velX": 1.762,
+        "velY": 1.067,
+        "velZ": 2.044,
+        "accelerationX": 0.112,
+        "accelerationY": 0.333,
+        "accelerationZ": 0.481,
+        "speed": 1754.992,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.53333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:49:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-93",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:50:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.527,
+        "velX": 1.606,
+        "velY": 1.669,
+        "velZ": 1.037,
+        "accelerationX": 0.109,
+        "accelerationY": 0.474,
+        "accelerationZ": 0.258,
+        "speed": 1789.757,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.55,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:50:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-94",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:51:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.957,
+        "velX": 1.345,
+        "velY": 2.317,
+        "velZ": 2.69,
+        "accelerationX": 0.324,
+        "accelerationY": 0.133,
+        "accelerationZ": 0.46,
+        "speed": 1751.546,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.56667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:51:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-95",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:52:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.667,
+        "velX": 2.106,
+        "velY": 2.109,
+        "velZ": 2.857,
+        "accelerationX": 0.196,
+        "accelerationY": 0.284,
+        "accelerationZ": 0.201,
+        "speed": 1782.594,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.58333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:52:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-96",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:53:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.291,
+        "velX": 1.125,
+        "velY": 1.111,
+        "velZ": 2.81,
+        "accelerationX": 0.139,
+        "accelerationY": 0.162,
+        "accelerationZ": 0.155,
+        "speed": 1759.249,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.6,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:53:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-97",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:54:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.095,
+        "velX": 1.615,
+        "velY": 1.239,
+        "velZ": 2.662,
+        "accelerationX": 0.312,
+        "accelerationY": 0.306,
+        "accelerationZ": 0.288,
+        "speed": 1773.84,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.61667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:54:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-98",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:55:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.532,
+        "velX": 1.221,
+        "velY": 1.38,
+        "velZ": 2.053,
+        "accelerationX": 0.425,
+        "accelerationY": 0.325,
+        "accelerationZ": 0.346,
+        "speed": 1781.073,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.63333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:55:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-99",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:56:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.618,
+        "velX": 2.402,
+        "velY": 1.142,
+        "velZ": 1.505,
+        "accelerationX": 0.266,
+        "accelerationY": 0.311,
+        "accelerationZ": 0.155,
+        "speed": 1788.772,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.65,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:56:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-100",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:57:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.038,
+        "velX": 1.706,
+        "velY": 2.346,
+        "velZ": 2.365,
+        "accelerationX": 0.353,
+        "accelerationY": 0.243,
+        "accelerationZ": 0.118,
+        "speed": 1772.719,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.66667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:57:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-101",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:58:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.087,
+        "velX": 2.076,
+        "velY": 1.882,
+        "velZ": 1.21,
+        "accelerationX": 0.269,
+        "accelerationY": 0.277,
+        "accelerationZ": 0.306,
+        "speed": 1772.011,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.68333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:58:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-102",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T05:59:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.152,
+        "velX": 1.906,
+        "velY": 2.547,
+        "velZ": 1.835,
+        "accelerationX": 0.268,
+        "accelerationY": 0.165,
+        "accelerationZ": 0.358,
+        "speed": 1771.01,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.7,
+        "status": true,
+        "lastTimestamp": "2026-11-28T05:59:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-103",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:00:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.409,
+        "velX": 2.847,
+        "velY": 1.521,
+        "velZ": 2.617,
+        "accelerationX": 0.297,
+        "accelerationY": 0.434,
+        "accelerationZ": 0.222,
+        "speed": 1762.676,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.71667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:00:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-104",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:01:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.955,
+        "velX": 1.789,
+        "velY": 2.552,
+        "velZ": 1.216,
+        "accelerationX": 0.408,
+        "accelerationY": 0.318,
+        "accelerationZ": 0.119,
+        "speed": 1779.044,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.73333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:01:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-105",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:02:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.205,
+        "velX": 1.598,
+        "velY": 2.513,
+        "velZ": 2.266,
+        "accelerationX": 0.148,
+        "accelerationY": 0.354,
+        "accelerationZ": 0.369,
+        "speed": 1754.468,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.75,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:02:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-106",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:03:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.77,
+        "velX": 2.307,
+        "velY": 1.91,
+        "velZ": 2.529,
+        "accelerationX": 0.471,
+        "accelerationY": 0.186,
+        "accelerationZ": 0.138,
+        "speed": 1786.526,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.76667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:03:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-107",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:04:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.467,
+        "velX": 1.87,
+        "velY": 1.135,
+        "velZ": 2.881,
+        "accelerationX": 0.155,
+        "accelerationY": 0.212,
+        "accelerationZ": 0.396,
+        "speed": 1788.242,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.78333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:04:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-108",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:05:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.289,
+        "velX": 1.995,
+        "velY": 2.587,
+        "velZ": 2.302,
+        "accelerationX": 0.184,
+        "accelerationY": 0.472,
+        "accelerationZ": 0.142,
+        "speed": 1768.24,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.8,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:05:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-109",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:06:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.095,
+        "velX": 1.847,
+        "velY": 2.133,
+        "velZ": 1.933,
+        "accelerationX": 0.226,
+        "accelerationY": 0.366,
+        "accelerationZ": 0.151,
+        "speed": 1784.677,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.81667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:06:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-110",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:07:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.222,
+        "velX": 1.753,
+        "velY": 2.866,
+        "velZ": 2.754,
+        "accelerationX": 0.411,
+        "accelerationY": 0.371,
+        "accelerationZ": 0.161,
+        "speed": 1776.569,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.83333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:07:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-111",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:08:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.554,
+        "velX": 2.708,
+        "velY": 1.375,
+        "velZ": 1.53,
+        "accelerationX": 0.239,
+        "accelerationY": 0.314,
+        "accelerationZ": 0.33,
+        "speed": 1751.052,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.85,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:08:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-112",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:09:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.988,
+        "velX": 1.321,
+        "velY": 1.72,
+        "velZ": 2.437,
+        "accelerationX": 0.464,
+        "accelerationY": 0.497,
+        "accelerationZ": 0.203,
+        "speed": 1755.623,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.86667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:09:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-113",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:10:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.341,
+        "velX": 2.006,
+        "velY": 1.066,
+        "velZ": 2.998,
+        "accelerationX": 0.305,
+        "accelerationY": 0.11,
+        "accelerationZ": 0.392,
+        "speed": 1780.795,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.88333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:10:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-114",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:11:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.862,
+        "velX": 1.662,
+        "velY": 2.113,
+        "velZ": 2.841,
+        "accelerationX": 0.192,
+        "accelerationY": 0.432,
+        "accelerationZ": 0.126,
+        "speed": 1775.375,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.9,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:11:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-115",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:12:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.911,
+        "velX": 2.921,
+        "velY": 1.859,
+        "velZ": 2.952,
+        "accelerationX": 0.334,
+        "accelerationY": 0.49,
+        "accelerationZ": 0.349,
+        "speed": 1783.83,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.91667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:12:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-116",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:13:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.339,
+        "velX": 1.239,
+        "velY": 2.896,
+        "velZ": 2.547,
+        "accelerationX": 0.366,
+        "accelerationY": 0.392,
+        "accelerationZ": 0.214,
+        "speed": 1784.708,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.93333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:13:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-117",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:14:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.588,
+        "velX": 2.857,
+        "velY": 1.677,
+        "velZ": 2.82,
+        "accelerationX": 0.161,
+        "accelerationY": 0.458,
+        "accelerationZ": 0.208,
+        "speed": 1767.601,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.95,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:14:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-118",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:15:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.085,
+        "velX": 1.501,
+        "velY": 2.088,
+        "velZ": 1.989,
+        "accelerationX": 0.268,
+        "accelerationY": 0.259,
+        "accelerationZ": 0.378,
+        "speed": 1761.061,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.96667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:15:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-119",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:16:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.845,
+        "velX": 1.723,
+        "velY": 2.356,
+        "velZ": 2.879,
+        "accelerationX": 0.303,
+        "accelerationY": 0.322,
+        "accelerationZ": 0.49,
+        "speed": 1752.973,
+        "fundamentalFrequency": 60,
+        "operationTime": 1.98333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:16:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-120",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:17:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.155,
+        "velX": 2.494,
+        "velY": 2.403,
+        "velZ": 2.735,
+        "accelerationX": 0.417,
+        "accelerationY": 0.456,
+        "accelerationZ": 0.302,
+        "speed": 1750.089,
+        "fundamentalFrequency": 60,
+        "operationTime": 2,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:17:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-121",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:18:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.374,
+        "velX": 1.758,
+        "velY": 1.839,
+        "velZ": 2.412,
+        "accelerationX": 0.376,
+        "accelerationY": 0.185,
+        "accelerationZ": 0.442,
+        "speed": 1765.402,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.01667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:18:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-122",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:19:09.660Z",
+      "data": {
+        "surfaceTemperature": 44.875,
+        "velX": 2.079,
+        "velY": 2.162,
+        "velZ": 1.555,
+        "accelerationX": 0.486,
+        "accelerationY": 0.353,
+        "accelerationZ": 0.224,
+        "speed": 1754.236,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.03333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:19:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-123",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:20:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.34,
+        "velX": 2.788,
+        "velY": 2.637,
+        "velZ": 2.118,
+        "accelerationX": 0.345,
+        "accelerationY": 0.366,
+        "accelerationZ": 0.144,
+        "speed": 1785.246,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.05,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:20:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-124",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:21:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.186,
+        "velX": 2.597,
+        "velY": 1.835,
+        "velZ": 1.204,
+        "accelerationX": 0.328,
+        "accelerationY": 0.253,
+        "accelerationZ": 0.234,
+        "speed": 1780.881,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.06667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:21:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-125",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:22:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.194,
+        "velX": 2.184,
+        "velY": 2.257,
+        "velZ": 2.703,
+        "accelerationX": 0.324,
+        "accelerationY": 0.354,
+        "accelerationZ": 0.385,
+        "speed": 1775.648,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.08333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:22:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-126",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:23:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.709,
+        "velX": 1.557,
+        "velY": 1.879,
+        "velZ": 2.366,
+        "accelerationX": 0.34,
+        "accelerationY": 0.112,
+        "accelerationZ": 0.358,
+        "speed": 1764.875,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.1,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:23:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-127",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:24:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.233,
+        "velX": 1.51,
+        "velY": 1.088,
+        "velZ": 1.83,
+        "accelerationX": 0.187,
+        "accelerationY": 0.5,
+        "accelerationZ": 0.344,
+        "speed": 1778.965,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.11667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:24:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-128",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:25:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.732,
+        "velX": 1.424,
+        "velY": 2.247,
+        "velZ": 1.017,
+        "accelerationX": 0.491,
+        "accelerationY": 0.438,
+        "accelerationZ": 0.157,
+        "speed": 1780.621,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.13333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:25:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-129",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:26:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.158,
+        "velX": 2.458,
+        "velY": 1.137,
+        "velZ": 2.071,
+        "accelerationX": 0.244,
+        "accelerationY": 0.204,
+        "accelerationZ": 0.407,
+        "speed": 1757.691,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.15,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:26:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-130",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:27:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.786,
+        "velX": 2.771,
+        "velY": 2.498,
+        "velZ": 2.834,
+        "accelerationX": 0.187,
+        "accelerationY": 0.423,
+        "accelerationZ": 0.223,
+        "speed": 1786.925,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.16667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:27:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-131",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:28:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.755,
+        "velX": 2.574,
+        "velY": 1.646,
+        "velZ": 2.006,
+        "accelerationX": 0.181,
+        "accelerationY": 0.438,
+        "accelerationZ": 0.345,
+        "speed": 1770.695,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.18333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:28:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-132",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:29:09.660Z",
+      "data": {
+        "surfaceTemperature": 47.897,
+        "velX": 2.179,
+        "velY": 2.696,
+        "velZ": 1.312,
+        "accelerationX": 0.118,
+        "accelerationY": 0.238,
+        "accelerationZ": 0.41,
+        "speed": 1769.103,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.2,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:29:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-133",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:30:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.74,
+        "velX": 1.594,
+        "velY": 1.088,
+        "velZ": 2.149,
+        "accelerationX": 0.389,
+        "accelerationY": 0.315,
+        "accelerationZ": 0.314,
+        "speed": 1787.569,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.21667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:30:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-134",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:31:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.301,
+        "velX": 1.41,
+        "velY": 2.23,
+        "velZ": 2.189,
+        "accelerationX": 0.299,
+        "accelerationY": 0.278,
+        "accelerationZ": 0.422,
+        "speed": 1779.546,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.23333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:31:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-135",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:32:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.997,
+        "velX": 2.833,
+        "velY": 2.186,
+        "velZ": 2.037,
+        "accelerationX": 0.378,
+        "accelerationY": 0.378,
+        "accelerationZ": 0.284,
+        "speed": 1778.112,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.25,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:32:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-136",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:33:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.905,
+        "velX": 1.131,
+        "velY": 2.817,
+        "velZ": 2.511,
+        "accelerationX": 0.25,
+        "accelerationY": 0.299,
+        "accelerationZ": 0.205,
+        "speed": 1765.337,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.26667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:33:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-137",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:34:09.660Z",
+      "data": {
+        "surfaceTemperature": 42.534,
+        "velX": 1.533,
+        "velY": 1.545,
+        "velZ": 2.903,
+        "accelerationX": 0.255,
+        "accelerationY": 0.352,
+        "accelerationZ": 0.217,
+        "speed": 1778.002,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.28333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:34:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-138",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:35:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.682,
+        "velX": 2.908,
+        "velY": 1.429,
+        "velZ": 1.295,
+        "accelerationX": 0.288,
+        "accelerationY": 0.268,
+        "accelerationZ": 0.168,
+        "speed": 1789.688,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.3,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:35:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-139",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:36:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.12,
+        "velX": 2.221,
+        "velY": 2.437,
+        "velZ": 1.814,
+        "accelerationX": 0.327,
+        "accelerationY": 0.19,
+        "accelerationZ": 0.276,
+        "speed": 1787.528,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.31667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:36:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-140",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:37:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.494,
+        "velX": 1.237,
+        "velY": 1.151,
+        "velZ": 1.966,
+        "accelerationX": 0.335,
+        "accelerationY": 0.107,
+        "accelerationZ": 0.266,
+        "speed": 1750.65,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.33333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:37:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-141",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:38:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.68,
+        "velX": 1.558,
+        "velY": 2.237,
+        "velZ": 2.224,
+        "accelerationX": 0.307,
+        "accelerationY": 0.421,
+        "accelerationZ": 0.443,
+        "speed": 1753.856,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.35,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:38:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-142",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:39:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.01,
+        "velX": 2.875,
+        "velY": 1.529,
+        "velZ": 1.671,
+        "accelerationX": 0.266,
+        "accelerationY": 0.249,
+        "accelerationZ": 0.359,
+        "speed": 1770.472,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.36667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:39:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-143",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:40:09.660Z",
+      "data": {
+        "surfaceTemperature": 50.998,
+        "velX": 2.908,
+        "velY": 1.803,
+        "velZ": 2.772,
+        "accelerationX": 0.458,
+        "accelerationY": 0.159,
+        "accelerationZ": 0.162,
+        "speed": 1754.495,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.38333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:40:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-144",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:41:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.518,
+        "velX": 1.59,
+        "velY": 1.547,
+        "velZ": 1.702,
+        "accelerationX": 0.19,
+        "accelerationY": 0.342,
+        "accelerationZ": 0.134,
+        "speed": 1771.191,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.4,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:41:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-145",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:42:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.785,
+        "velX": 1.074,
+        "velY": 1.476,
+        "velZ": 2.256,
+        "accelerationX": 0.336,
+        "accelerationY": 0.358,
+        "accelerationZ": 0.116,
+        "speed": 1751.419,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.41667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:42:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-146",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:43:09.660Z",
+      "data": {
+        "surfaceTemperature": 40.632,
+        "velX": 1.517,
+        "velY": 2.114,
+        "velZ": 2.229,
+        "accelerationX": 0.44,
+        "accelerationY": 0.394,
+        "accelerationZ": 0.217,
+        "speed": 1771.017,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.43333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:43:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-147",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:44:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.581,
+        "velX": 2.849,
+        "velY": 1.796,
+        "velZ": 1.487,
+        "accelerationX": 0.12,
+        "accelerationY": 0.255,
+        "accelerationZ": 0.31,
+        "speed": 1764.808,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.45,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:44:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-148",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:45:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.728,
+        "velX": 1.225,
+        "velY": 1.586,
+        "velZ": 1.279,
+        "accelerationX": 0.15,
+        "accelerationY": 0.232,
+        "accelerationZ": 0.344,
+        "speed": 1750.254,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.46667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:45:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-149",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:46:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.575,
+        "velX": 1.705,
+        "velY": 1.973,
+        "velZ": 2.125,
+        "accelerationX": 0.16,
+        "accelerationY": 0.206,
+        "accelerationZ": 0.349,
+        "speed": 1762.545,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.48333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:46:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-150",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:47:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.683,
+        "velX": 1.407,
+        "velY": 1.352,
+        "velZ": 1.099,
+        "accelerationX": 0.469,
+        "accelerationY": 0.125,
+        "accelerationZ": 0.397,
+        "speed": 1767.545,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.5,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:47:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-151",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:48:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.095,
+        "velX": 2.912,
+        "velY": 1.638,
+        "velZ": 1.354,
+        "accelerationX": 0.109,
+        "accelerationY": 0.119,
+        "accelerationZ": 0.451,
+        "speed": 1785.943,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.51667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:48:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-152",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:49:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.247,
+        "velX": 1.395,
+        "velY": 1.389,
+        "velZ": 2.713,
+        "accelerationX": 0.28,
+        "accelerationY": 0.446,
+        "accelerationZ": 0.39,
+        "speed": 1787.914,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.53333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:49:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-153",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:50:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.375,
+        "velX": 2.108,
+        "velY": 1.637,
+        "velZ": 2.422,
+        "accelerationX": 0.464,
+        "accelerationY": 0.465,
+        "accelerationZ": 0.493,
+        "speed": 1764.876,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.55,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:50:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-154",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:51:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.201,
+        "velX": 2.491,
+        "velY": 2.519,
+        "velZ": 1.579,
+        "accelerationX": 0.492,
+        "accelerationY": 0.345,
+        "accelerationZ": 0.177,
+        "speed": 1788.958,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.56667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:51:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-155",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:52:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.108,
+        "velX": 2.926,
+        "velY": 1.885,
+        "velZ": 2.194,
+        "accelerationX": 0.406,
+        "accelerationY": 0.125,
+        "accelerationZ": 0.421,
+        "speed": 1759.407,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.58333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:52:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-156",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:53:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.752,
+        "velX": 2.906,
+        "velY": 1.521,
+        "velZ": 1.845,
+        "accelerationX": 0.36,
+        "accelerationY": 0.317,
+        "accelerationZ": 0.422,
+        "speed": 1784.939,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.6,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:53:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-157",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:54:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.524,
+        "velX": 1.442,
+        "velY": 1.471,
+        "velZ": 2.603,
+        "accelerationX": 0.368,
+        "accelerationY": 0.391,
+        "accelerationZ": 0.155,
+        "speed": 1775.209,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.61667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:54:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-158",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:55:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.262,
+        "velX": 1.266,
+        "velY": 1.684,
+        "velZ": 2.341,
+        "accelerationX": 0.293,
+        "accelerationY": 0.29,
+        "accelerationZ": 0.473,
+        "speed": 1753.3,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.63333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:55:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-159",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:56:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.684,
+        "velX": 1.265,
+        "velY": 1.556,
+        "velZ": 2.261,
+        "accelerationX": 0.148,
+        "accelerationY": 0.15,
+        "accelerationZ": 0.101,
+        "speed": 1788.719,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.65,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:56:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-160",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:57:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.275,
+        "velX": 1.531,
+        "velY": 1.227,
+        "velZ": 2.303,
+        "accelerationX": 0.135,
+        "accelerationY": 0.285,
+        "accelerationZ": 0.209,
+        "speed": 1763.95,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.66667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:57:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-161",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:58:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.183,
+        "velX": 1.202,
+        "velY": 1.859,
+        "velZ": 2.667,
+        "accelerationX": 0.332,
+        "accelerationY": 0.465,
+        "accelerationZ": 0.159,
+        "speed": 1769.005,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.68333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:58:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-162",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T06:59:09.660Z",
+      "data": {
+        "surfaceTemperature": 52.463,
+        "velX": 2.335,
+        "velY": 2.673,
+        "velZ": 2.613,
+        "accelerationX": 0.17,
+        "accelerationY": 0.232,
+        "accelerationZ": 0.392,
+        "speed": 1782.776,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.7,
+        "status": true,
+        "lastTimestamp": "2026-11-28T06:59:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-163",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:00:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.574,
+        "velX": 1.678,
+        "velY": 2.14,
+        "velZ": 1.712,
+        "accelerationX": 0.478,
+        "accelerationY": 0.169,
+        "accelerationZ": 0.439,
+        "speed": 1761.568,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.71667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:00:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-164",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:01:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.083,
+        "velX": 2.433,
+        "velY": 2.111,
+        "velZ": 1.622,
+        "accelerationX": 0.452,
+        "accelerationY": 0.321,
+        "accelerationZ": 0.269,
+        "speed": 1783.906,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.73333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:01:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-165",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:02:09.660Z",
+      "data": {
+        "surfaceTemperature": 53.477,
+        "velX": 2.372,
+        "velY": 2.615,
+        "velZ": 1.856,
+        "accelerationX": 0.223,
+        "accelerationY": 0.355,
+        "accelerationZ": 0.161,
+        "speed": 1789.859,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.75,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:02:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-166",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:03:09.660Z",
+      "data": {
+        "surfaceTemperature": 49.046,
+        "velX": 2.766,
+        "velY": 1.382,
+        "velZ": 2.25,
+        "accelerationX": 0.151,
+        "accelerationY": 0.105,
+        "accelerationZ": 0.453,
+        "speed": 1782.533,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.76667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:03:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-167",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:04:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.942,
+        "velX": 1.248,
+        "velY": 1.407,
+        "velZ": 1.427,
+        "accelerationX": 0.104,
+        "accelerationY": 0.399,
+        "accelerationZ": 0.251,
+        "speed": 1781.302,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.78333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:04:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-168",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:05:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.234,
+        "velX": 2.361,
+        "velY": 2.847,
+        "velZ": 2.054,
+        "accelerationX": 0.44,
+        "accelerationY": 0.423,
+        "accelerationZ": 0.137,
+        "speed": 1767.509,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.8,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:05:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-169",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:06:09.660Z",
+      "data": {
+        "surfaceTemperature": 41.011,
+        "velX": 2.074,
+        "velY": 2.682,
+        "velZ": 2.153,
+        "accelerationX": 0.373,
+        "accelerationY": 0.263,
+        "accelerationZ": 0.147,
+        "speed": 1777.389,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.81667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:06:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-170",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:07:09.660Z",
+      "data": {
+        "surfaceTemperature": 51.224,
+        "velX": 2.326,
+        "velY": 1.371,
+        "velZ": 1.435,
+        "accelerationX": 0.369,
+        "accelerationY": 0.387,
+        "accelerationZ": 0.131,
+        "speed": 1768.387,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.83333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:07:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-171",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:08:09.660Z",
+      "data": {
+        "surfaceTemperature": 48.621,
+        "velX": 2.5,
+        "velY": 2.416,
+        "velZ": 1.533,
+        "accelerationX": 0.227,
+        "accelerationY": 0.405,
+        "accelerationZ": 0.419,
+        "speed": 1752.409,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.85,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:08:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-172",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:09:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.781,
+        "velX": 1.009,
+        "velY": 1.066,
+        "velZ": 2.35,
+        "accelerationX": 0.49,
+        "accelerationY": 0.348,
+        "accelerationZ": 0.225,
+        "speed": 1768.065,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.86667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:09:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-173",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:10:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.202,
+        "velX": 2.139,
+        "velY": 1.96,
+        "velZ": 2.429,
+        "accelerationX": 0.131,
+        "accelerationY": 0.249,
+        "accelerationZ": 0.215,
+        "speed": 1768.182,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.88333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:10:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-174",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:11:09.660Z",
+      "data": {
+        "surfaceTemperature": 46.186,
+        "velX": 2.289,
+        "velY": 2.977,
+        "velZ": 2.135,
+        "accelerationX": 0.325,
+        "accelerationY": 0.262,
+        "accelerationZ": 0.48,
+        "speed": 1775.166,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.9,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:11:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-175",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:12:09.660Z",
+      "data": {
+        "surfaceTemperature": 43.373,
+        "velX": 2.825,
+        "velY": 2.884,
+        "velZ": 1.326,
+        "accelerationX": 0.14,
+        "accelerationY": 0.465,
+        "accelerationZ": 0.172,
+        "speed": 1778.023,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.91667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:12:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-176",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:13:09.660Z",
+      "data": {
+        "surfaceTemperature": 44.357,
+        "velX": 1.18,
+        "velY": 2.563,
+        "velZ": 2.324,
+        "accelerationX": 0.361,
+        "accelerationY": 0.193,
+        "accelerationZ": 0.474,
+        "speed": 1779.415,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.93333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:13:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-177",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:14:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.712,
+        "velX": 2.241,
+        "velY": 1.378,
+        "velZ": 1.359,
+        "accelerationX": 0.468,
+        "accelerationY": 0.185,
+        "accelerationZ": 0.163,
+        "speed": 1759.84,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.95,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:14:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-178",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:15:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.138,
+        "velX": 1.457,
+        "velY": 1.284,
+        "velZ": 2.218,
+        "accelerationX": 0.252,
+        "accelerationY": 0.476,
+        "accelerationZ": 0.267,
+        "speed": 1757.87,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.96667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:15:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-179",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:16:09.660Z",
+      "data": {
+        "surfaceTemperature": 45.468,
+        "velX": 1.979,
+        "velY": 2.248,
+        "velZ": 2.783,
+        "accelerationX": 0.31,
+        "accelerationY": 0.415,
+        "accelerationZ": 0.391,
+        "speed": 1782.154,
+        "fundamentalFrequency": 60,
+        "operationTime": 2.98333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:16:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-180",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T07:17:09.660Z",
+      "data": {
+        "surfaceTemperature": 54.993,
+        "velX": 1.55,
+        "velY": 1.312,
+        "velZ": 1.428,
+        "accelerationX": 0.225,
+        "accelerationY": 0.197,
+        "accelerationZ": 0.111,
+        "speed": 1785.876,
+        "fundamentalFrequency": 60,
+        "operationTime": 3,
+        "status": true,
+        "lastTimestamp": "2026-11-28T07:17:09.660Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-181",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:43:55.926Z",
+      "data": {
+        "surfaceTemperature": 48.994,
+        "velX": 2.365,
+        "velY": 2.017,
+        "velZ": 2.524,
+        "accelerationX": 0.112,
+        "accelerationY": 0.268,
+        "accelerationZ": 0.245,
+        "speed": 1761.318,
+        "fundamentalFrequency": 60,
+        "operationTime": 0,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:43:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-182",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:44:55.926Z",
+      "data": {
+        "surfaceTemperature": 51.137,
+        "velX": 2.353,
+        "velY": 1.313,
+        "velZ": 1.765,
+        "accelerationX": 0.279,
+        "accelerationY": 0.386,
+        "accelerationZ": 0.182,
+        "speed": 1787.382,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.01667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:44:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-183",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:45:55.926Z",
+      "data": {
+        "surfaceTemperature": 46.946,
+        "velX": 2.304,
+        "velY": 2.895,
+        "velZ": 2.219,
+        "accelerationX": 0.249,
+        "accelerationY": 0.165,
+        "accelerationZ": 0.179,
+        "speed": 1755.975,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.03333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:45:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-184",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:46:55.926Z",
+      "data": {
+        "surfaceTemperature": 47.279,
+        "velX": 2.887,
+        "velY": 1.25,
+        "velZ": 2.677,
+        "accelerationX": 0.337,
+        "accelerationY": 0.24,
+        "accelerationZ": 0.195,
+        "speed": 1763.815,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.05,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:46:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-185",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:47:55.926Z",
+      "data": {
+        "surfaceTemperature": 54.309,
+        "velX": 1.754,
+        "velY": 1.469,
+        "velZ": 1.072,
+        "accelerationX": 0.419,
+        "accelerationY": 0.136,
+        "accelerationZ": 0.289,
+        "speed": 1785.998,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.06667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:47:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-186",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:48:55.926Z",
+      "data": {
+        "surfaceTemperature": 47.941,
+        "velX": 1.622,
+        "velY": 1.492,
+        "velZ": 1.178,
+        "accelerationX": 0.431,
+        "accelerationY": 0.214,
+        "accelerationZ": 0.205,
+        "speed": 1755.037,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.08333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:48:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-187",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:49:55.926Z",
+      "data": {
+        "surfaceTemperature": 43.913,
+        "velX": 1.702,
+        "velY": 1.783,
+        "velZ": 2.2,
+        "accelerationX": 0.287,
+        "accelerationY": 0.183,
+        "accelerationZ": 0.421,
+        "speed": 1788.621,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.1,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:49:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-188",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:50:55.926Z",
+      "data": {
+        "surfaceTemperature": 40.607,
+        "velX": 1.52,
+        "velY": 2.208,
+        "velZ": 1.31,
+        "accelerationX": 0.112,
+        "accelerationY": 0.345,
+        "accelerationZ": 0.419,
+        "speed": 1751.384,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.11667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:50:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-189",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:51:55.926Z",
+      "data": {
+        "surfaceTemperature": 54.761,
+        "velX": 2.457,
+        "velY": 1.124,
+        "velZ": 1.127,
+        "accelerationX": 0.205,
+        "accelerationY": 0.467,
+        "accelerationZ": 0.134,
+        "speed": 1762.869,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.13333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:51:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-190",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:52:55.926Z",
+      "data": {
+        "surfaceTemperature": 49.273,
+        "velX": 1.491,
+        "velY": 1.268,
+        "velZ": 1.63,
+        "accelerationX": 0.441,
+        "accelerationY": 0.446,
+        "accelerationZ": 0.21,
+        "speed": 1766.462,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.15,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:52:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-191",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:53:55.926Z",
+      "data": {
+        "surfaceTemperature": 43.141,
+        "velX": 2.534,
+        "velY": 2.212,
+        "velZ": 1.968,
+        "accelerationX": 0.414,
+        "accelerationY": 0.445,
+        "accelerationZ": 0.314,
+        "speed": 1757.812,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.16667,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:53:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-192",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:54:55.926Z",
+      "data": {
+        "surfaceTemperature": 54.914,
+        "velX": 1.996,
+        "velY": 1.864,
+        "velZ": 2.885,
+        "accelerationX": 0.321,
+        "accelerationY": 0.139,
+        "accelerationZ": 0.33,
+        "speed": 1761.195,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.18333,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:54:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    },
+    {
+      "id": "aula4-193",
+      "sensorId": "0cdf340984cbae93dcc4d193",
+      "timestamp": "2026-11-28T10:55:55.926Z",
+      "data": {
+        "surfaceTemperature": 51.589,
+        "velX": 1.818,
+        "velY": 1.33,
+        "velZ": 1.296,
+        "accelerationX": 0.226,
+        "accelerationY": 0.262,
+        "accelerationZ": 0.125,
+        "speed": 1751.225,
+        "fundamentalFrequency": 60,
+        "operationTime": 0.2,
+        "status": true,
+        "lastTimestamp": "2026-11-28T10:55:55.926Z",
+        "gatewayId": "gateway-simulado"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "500000000000000000000001",
+      "deviceId": "300000000000000000000001",
+      "subject": "Evento didático",
+      "message": "Evento sintético; não é diagnóstico",
+      "creationDate": "2026-10-31T13:00:00.000Z",
+      "lastUpdated": "2026-10-31T13:00:00.000Z",
+      "updates": [],
+      "level": "warning",
+      "state": "new",
+      "deviceName": "Motor_01"
+    }
+  ]
+}
