@@ -1,11 +1,6 @@
-- Set-ExecutionPolicy -ExecutionPolicy Unrestricted
+https://mfm-weg-app.eastus.cloudapp.azure.com/
 
-- npm install -g @google/gemini-cli
+mfm_bVJLNzHPY1S7PHie6P4Gw3qv62IDNAHoq6cMb9-uTG0
 
-- gemini
-
-- npx @deepseek-ai/dsh web
-
-.\instrutor
-sesisenaisp
-
+az login
+powershell -ExecutionPolicy Bypass -File .\infra\deploy.ps1
