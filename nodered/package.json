@@ -1,0 +1,22 @@
+{
+  "name": "senai-mfm-aula1-aluno",
+  "version": "1.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/start-simulator.cjs",
+    "nodered": "node src/nodered.cjs",
+    "test": "node simulador/scripts/assets.cjs && node --test test/collect-selected.test.cjs test/mfm-native.test.cjs simulador/test/*.test.cjs",
+    "import:json": "node src/import-simulator.cjs",
+    "test:simulador": "node simulador/scripts/assets.cjs && node --test simulador/test/*.test.cjs",
+    "test:legado": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "json-server": "0.17.4",
+    "node-red": "4.1.7",
+    "swagger-ui-dist": "5.34.1",
+    "express": "4.22.3"
+  }
+}

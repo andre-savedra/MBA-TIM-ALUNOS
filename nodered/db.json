@@ -350,6 +350,38 @@
       "data": {
         "surfaceTemperature": 55
       }
+    },
+    {
+      "id": "312dfc02-a194-4d4a-b97f-d8c19e9049fb",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-11-28T00:17:26.258Z",
+      "data": {
+        "surfaceTemperature": 47.8
+      }
+    },
+    {
+      "id": "91e228b9-298a-4468-9773-256b30fdeb5e",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-11-28T00:18:12.710Z",
+      "data": {
+        "surfaceTemperature": 47.8
+      }
+    },
+    {
+      "id": "3e6c6c3e-b4a3-4bf4-a352-afdaa0fb2c7b",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-11-28T00:19:26.191Z",
+      "data": {
+        "surfaceTemperature": 33.6
+      }
+    },
+    {
+      "id": "32bb8fa2-a797-4e44-a796-2e2511a12c34",
+      "sensorId": "400000000000000000000001",
+      "timestamp": "2026-11-28T00:28:51.940Z",
+      "data": {
+        "surfaceTemperature": 33.6
+      }
     }
   ],
   "events": [
