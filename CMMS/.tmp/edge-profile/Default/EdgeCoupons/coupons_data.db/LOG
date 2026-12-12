@@ -1,0 +1,6 @@
+2026/11/28-16:12:47.270 93fc Reusing MANIFEST C:\Users\Instrutor\Documents\MBA-TIM-ALUNOS-ANDRE\MBA-TIM-ALUNOS\CMMS\.tmp\edge-profile\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/11/28-16:12:47.273 93fc Recovering log #10
+2026/11/28-16:12:47.274 93fc Reusing old log C:\Users\Instrutor\Documents\MBA-TIM-ALUNOS-ANDRE\MBA-TIM-ALUNOS\CMMS\.tmp\edge-profile\Default\EdgeCoupons/coupons_data.db/000010.log 
+2026/11/28-16:12:47.288 8938 Level-0 table #14: started
+2026/11/28-16:12:47.292 8938 Level-0 table #14: 683376 bytes OK
+2026/11/28-16:12:47.294 8938 Delete type=0 #10

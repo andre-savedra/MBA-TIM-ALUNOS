@@ -1,0 +1,13 @@
+uv/__init__.py,sha256=DLA95X6E43S_PG_aShLgH2Mx0Os_P31OmoGXrS2Mc30,778
+uv/__main__.py,sha256=Apkco79EqrcRs5YPRMA4NfwkzbYdknTg4IwZTdyUSQc,1211
+uv/_find_uv.py,sha256=CLps15bavfKFrHLOaw90f2g18Y3y4LC9ylI35o_qlKE,3139
+uv/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+uv-0.13.10.data/scripts/uv.exe,sha256=n582MREvhHyBsgY2N84B9N2NZeisKo9LscEh9-_6XHY,32770864
+uv-0.13.10.data/scripts/uvw.exe,sha256=iJ-yeL48w5PcyB7YBfmslsQQkfb2yv3oKx20b3kRFAA,339248
+uv-0.13.10.data/scripts/uvx.exe,sha256=7MYUGKs7CcmWO7DgS9i0ou6aJdQCKERoNeI-PIE5VFw,338736
+uv-0.13.10.dist-info/METADATA,sha256=5yCj9tPa3ZvW4Xf4nNjzGt3ZPBalg1pOATRq5vx0E34,11485
+uv-0.13.10.dist-info/WHEEL,sha256=8Aej0W0a6Cz6apA3IzJrTnxLRVLAt-w0Oh8SA3Con_c,94
+uv-0.13.10.dist-info/licenses/LICENSE-APACHE,sha256=xx0jnfkXJvxRnG63LTGOxlggYnIysveWIZ6H3PNdCrQ,11357
+uv-0.13.10.dist-info/licenses/LICENSE-MIT,sha256=hg49eoa4TmpwEsemNfxk30dc68bM403-tzpZguxYF2w,1077
+uv-0.13.10.dist-info/sboms/uv.cyclonedx.json,sha256=_pi3mu0gLslqFbiB2QCotF_U2J5HsrrKB-BPtjGUM0A,788105
+uv-0.13.10.dist-info/RECORD,,
