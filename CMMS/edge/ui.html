@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMMS · Detector edge</title>
+<style>
+  :root { --ink:#13252b; --muted:#5d6f75; --line:#d9e2e4; --bg:#f3f6f6; --ok:#0f7b5f; --okbg:#e2f3ec; --bad:#b42318; --badbg:#fdeceb; --warn:#9a6700; --warnbg:#fff4d6; --brand:#0f5f5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:18px 28px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  header h1 { margin:0; font-size:19px; font-weight:650; }
+  header p { margin:2px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:1180px; margin:0 auto; padding:22px 20px 40px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  @media (max-width:900px){ .grid{ grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:520px){ .grid{ grid-template-columns:1fr;} }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 10px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .state { display:flex; align-items:center; gap:9px; font-size:17px; font-weight:650; }
+  .dot { width:12px; height:12px; border-radius:50%; background:#aab6b9; flex:none; }
+  .ok .dot { background:var(--ok); box-shadow:0 0 0 4px var(--okbg); }
+  .bad .dot { background:var(--bad); box-shadow:0 0 0 4px var(--badbg); }
+  .warn .dot { background:var(--warn); box-shadow:0 0 0 4px var(--warnbg); }
+  .sub { color:var(--muted); font-size:13px; margin-top:6px; word-break:break-all; }
+  .big { font-size:34px; font-weight:700; line-height:1.1; }
+  .verdict { margin-top:14px; border-radius:12px; padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; border:1px solid var(--line); background:#fff; }
+  .verdict.ok { background:var(--okbg); border-color:#b6e0cf; }
+  .verdict.bad { background:var(--badbg); border-color:#f3c3be; }
+  .verdict strong { font-size:22px; }
+  .row { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; margin-top:14px; }
+  @media (max-width:900px){ .row{ grid-template-columns:1fr;} }
+  svg { width:100%; height:190px; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  form { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (max-width:640px){ form{ grid-template-columns:1fr;} }
+  label { font-size:12px; color:var(--muted); display:block; margin-bottom:4px; font-weight:600; }
+  input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  .msg { font-size:13px; margin-left:10px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:600; }
+  .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--badbg); color:var(--bad); } .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .empty { color:var(--muted); font-size:13px; padding:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Detector de anomalias · edge</h1><p id="model">Carregando…</p></div>
+  <div class="sub" style="color:#fff;opacity:.8" id="clock"></div>
+</header>
+<main>
+  <div class="grid">
+    <section class="card" id="c-cmms"><h2>CMMS</h2><div class="state"><span class="dot"></span><span class="t">—</span></div><div class="sub"></div></section>
+    <section class="card" id="c-broker"><h2>Mosquitto local</h2><div class="state"><span class="dot"></span><span class="t">—</span></div><div class="sub"></div></section>
+    <section class="card" id="c-data"><h2>Recebendo dados</h2><div class="state"><span class="dot"></span><span class="t">—</span></div><div class="sub"></div></section>
+    <section class="card" id="c-score"><h2>Último score</h2><div class="big" id="score">—</div><div class="sub" id="thr"></div></section>
+  </div>
+
+  <div class="verdict" id="verdict"><div><strong id="v-title">Aguardando dados</strong><div class="sub" id="v-sub">O detector avalia cada leitura que chega no tópico.</div></div><span class="pill" id="v-pill"></span></div>
+
+  <div class="row">
+    <section class="card"><h2>Score das últimas leituras</h2><svg id="chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg>
+      <div class="sub">Linha tracejada = limiar. Pontos vermelhos = leitura anômala. A ordem abre após <b id="persist">3</b> anômalas seguidas.</div></section>
+    <section class="card"><h2>O que mais se afastou do normal</h2><table><thead><tr><th>Variável</th><th>Valor</th><th>z</th></tr></thead><tbody id="contrib"></tbody></table></section>
+  </div>
+
+  <section class="card" style="margin-top:14px"><h2>Episódios detectados e ordens no CMMS</h2>
+    <table><thead><tr><th>Leitura</th><th>Score</th><th>Ordem de manutenção</th></tr></thead><tbody id="episodes"></tbody></table></section>
+
+  <section class="card" style="margin-top:14px"><h2>Configuração</h2>
+    <form id="form">
+      <div><label for="broker_url">Endereço do Mosquitto</label><input id="broker_url" placeholder="mqtt://127.0.0.1:1883"></div>
+      <div><label for="topic">Tópico</label><input id="topic" placeholder="senai/tim2026/equipe/medicoes/..."></div>
+      <div><label for="broker_user">Usuário MQTT (se houver)</label><input id="broker_user" autocomplete="off"></div>
+      <div><label for="broker_password">Senha MQTT (deixe vazio para manter)</label><input id="broker_password" type="password" autocomplete="new-password"></div>
+      <div style="grid-column:1/-1"><label for="cmms_url">Endereço do CMMS</label><input id="cmms_url" placeholder="http://127.0.0.1:8000"></div>
+      <div style="grid-column:1/-1"><button type="submit">Salvar e reconectar</button><span class="msg" id="formmsg"></span></div>
+    </form>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let filled = false;
+const fmt = (iso) => iso ? new Date(iso).toLocaleString('pt-BR') : '—';
+const ago = (iso) => { if (!iso) return 'nunca'; const s = Math.round((Date.now() - new Date(iso)) / 1000); return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.round(s/60)} min` : fmt(iso); };
+function card(id, cls, title, sub) { const el = $(id); el.className = 'card ' + cls; el.querySelector('.t').textContent = title; el.querySelector('.sub').textContent = sub; }
+function short(name) { return name.split('.').pop(); }
+
+function chart(points, threshold) {
+  const svg = $('chart');
+  if (!points.length) { svg.innerHTML = '<text x="300" y="98" text-anchor="middle" fill="#5d6f75" font-size="14">Sem leituras ainda</text>'; return; }
+  const max = Math.max(threshold * 1.4, ...points.map(p => p.score)) || 1;
+  const x = (i) => points.length === 1 ? 300 : 10 + i * 580 / (points.length - 1);
+  const y = (v) => 180 - v / max * 165;
+  const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(' ');
+  const dots = points.map((p, i) => p.anomaly ? `<circle cx="${x(i)}" cy="${y(p.score)}" r="4" fill="#b42318"/>` : '').join('');
+  svg.innerHTML = `<line x1="0" x2="600" y1="${y(threshold)}" y2="${y(threshold)}" stroke="#b42318" stroke-dasharray="6 5" stroke-width="1.5"/>
+    <polyline points="${line}" fill="none" stroke="#0f5f5a" stroke-width="2"/>${dots}`;
+}
+
+async function refresh() {
+  let s;
+  try { s = await (await fetch('/api/state')).json(); } catch { $('v-title').textContent = 'O detector foi fechado'; return; }
+  $('clock').textContent = new Date().toLocaleTimeString('pt-BR');
+  $('model').textContent = `Modelo "${s.model.name}" · ativo ${s.model.asset} · ${s.model.variables.length} variável(is)`;
+  $('persist').textContent = s.model.persistence;
+
+  if (s.cmms.ok && s.cmms.active) card('c-cmms', 'ok', 'Conectado', `${s.cmms.url} · ${ago(s.cmms.last_ok)}`);
+  else if (s.cmms.ok) card('c-cmms', 'warn', 'Modelo inativo', 'No CMMS o modelo não está em modo edge: nenhuma ordem será aberta.');
+  else card('c-cmms', 'bad', 'Sem conexão', s.cmms.error || 'tentando…');
+
+  if (s.broker.connected) card('c-broker', 'ok', 'Conectado', `${s.broker.url} · ${s.broker.topic}`);
+  else card('c-broker', 'bad', 'Desconectado', s.broker.error || `tentando ${s.broker.url}`);
+
+  if (s.data.receiving) card('c-data', 'ok', 'Sim', `${s.data.messages} mensagens · ${s.data.readings} leituras · última ${ago(s.data.last_message_at)}`);
+  else card('c-data', s.data.messages ? 'warn' : 'bad', s.data.messages ? 'Parado' : 'Ainda não', s.data.messages ? `última mensagem ${ago(s.data.last_message_at)}` : 'Nenhuma mensagem no tópico até agora.');
+
+  const d = s.detector;
+  $('score').textContent = d.score == null ? '—' : d.score.toFixed(2);
+  $('thr').textContent = `limiar ${s.model.threshold} · sequência ${d.consecutive}/${s.model.persistence}`;
+  const v = $('verdict'), pill = $('v-pill');
+  if (!d.status) { v.className = 'verdict'; $('v-title').textContent = 'Aguardando dados'; $('v-sub').textContent = 'O detector avalia cada leitura que chega no tópico.'; pill.textContent = ''; pill.className = 'pill'; }
+  else if (d.status === 'ok') { v.className = 'verdict ok'; $('v-title').textContent = 'Operação normal'; $('v-sub').textContent = `Leitura de ${fmt(s.data.last_reading_at)} dentro do padrão aprendido.`; pill.textContent = 'OK'; pill.className = 'pill ok'; }
+  else { v.className = 'verdict bad'; $('v-title').textContent = 'Anomalia detectada'; $('v-sub').textContent = `${d.consecutive} leitura(s) anômala(s) seguida(s). A ordem abre na ${s.model.persistence}ª.`; pill.textContent = 'ANOMALIA'; pill.className = 'pill bad'; }
+
+  chart(d.recent || [], s.model.threshold);
+  $('contrib').innerHTML = (d.contributions || []).slice(0, 6).map(c => `<tr><td>${short(c.variable)}</td><td>${c.value}</td><td>${c.z > 0 ? '+' : ''}${c.z.toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Sem leitura avaliada ainda.</td></tr>';
+  $('episodes').innerHTML = (s.episodes || []).map(e => {
+    const order = e.sent ? (e.order_number ? `<span class="pill ${e.order_created ? 'bad' : 'warn'}">OM-${e.order_number}</span> ${e.order_created ? 'aberta agora' : 'já estava aberta (anotada)'}` : 'registrado') : `<span class="pill warn">pendente</span> ${e.error || 'enviando…'}`;
+    return `<tr><td>${fmt(e.t)}</td><td>${e.score.toFixed(2)}</td><td>${order}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="empty">Nenhum episódio até agora.</td></tr>';
+
+  if (!filled) { $('broker_url').value = s.broker.url; $('topic').value = s.broker.topic; $('broker_user').value = s.broker.user || ''; $('cmms_url').value = s.cmms.url; filled = true; }
+}
+
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const body = { broker_url: $('broker_url').value, topic: $('topic').value, broker_user: $('broker_user').value, broker_password: $('broker_password').value, cmms_url: $('cmms_url').value };
+  const r = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const text = r.ok ? 'Salvo. Reconectando…' : await r.text();
+  $('formmsg').textContent = text; $('formmsg').style.color = r.ok ? '#0f7b5f' : '#b42318';
+  if (r.ok) { $('broker_password').value = ''; setTimeout(refresh, 1500); }
+});
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

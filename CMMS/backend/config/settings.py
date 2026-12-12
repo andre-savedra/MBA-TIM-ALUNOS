@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.maintenance",
     "apps.telemetry",
+    "apps.ml",
     "apps.integrations",
 ]
 

@@ -5,6 +5,7 @@ import type {
   TelemetryGrouped,
   TelemetryMessage,
   TelemetrySource,
+  VariableInfo,
 } from './types'
 
 export async function fetchSourcesGrouped(): Promise<TelemetryGrouped> {
@@ -57,7 +58,7 @@ export async function fetchHistory(
 }
 
 export interface VariablesResponse {
-  variables: Array<{ name: string; numeric: boolean; count: number }>
+  variables: VariableInfo[]
 }
 
 export async function fetchVariables(

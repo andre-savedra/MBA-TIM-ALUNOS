@@ -19,6 +19,7 @@ api_v1_patterns = [
     path("inventory/", include("apps.inventory.urls")),
     path("orders/", include("apps.maintenance.urls")),
     path("telemetry/", include("apps.telemetry.urls")),
+    path("ml/", include("apps.ml.urls")),
     path("powerbi/", include("apps.integrations.urls")),
     path("integrations/", include("apps.integrations.admin_urls")),
 ]

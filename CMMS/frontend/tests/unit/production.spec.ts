@@ -186,4 +186,45 @@ describe('Dados de produção', () => {
       expect.any(Object),
     )
   })
+
+  it('agrupa variáveis aninhadas por nível do JSON', async () => {
+    mocks.fetchVariables.mockResolvedValue({
+      variables: [
+        { name: 'sensorId', numeric: false, count: 1, group: '', label: 'sensorId' },
+        { name: 'data[].data.velX', numeric: true, count: 1, group: 'data[].data', label: 'velX' },
+        {
+          name: 'data[].data.surfaceTemperature',
+          numeric: true,
+          count: 1,
+          group: 'data[].data',
+          label: 'surfaceTemperature',
+        },
+      ],
+    })
+    const { wrapper } = await mountView(ProductionView, {
+      stubs: { Chart: ChartStub, Select: SelectStub, Dialog: DialogStub },
+    })
+    await settle()
+    const options = wrapper.findComponent(SelectStub).props('options') as Array<{
+      label: string
+      items: Array<{ name: string; label: string }>
+    }>
+    expect(options[0].label).toBe('data[ ] › data')
+    expect(options[0].items.map((item) => item.label)).toEqual(['velX', 'surfaceTemperature'])
+    expect(options[1].label).toBe('Raiz da mensagem')
+    expect(options[1].items[0].label).toBe('sensorId (texto)')
+  })
+
+  it('abre o Machine Learning com o ativo selecionado', async () => {
+    const { wrapper, router } = await mountView(ProductionView, {
+      stubs: { Chart: ChartStub, Select: SelectStub, Dialog: DialogStub },
+      route: '/production',
+    })
+    await settle()
+    await wrapper.find('[data-test="open-ml"]').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.name).toBe('ml')
+    expect(router.currentRoute.value.query.source).toBe('source-1')
+  })
 })
+
