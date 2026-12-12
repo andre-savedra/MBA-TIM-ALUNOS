@@ -173,6 +173,14 @@ rsync -a \
   --exclude '.pytest_cache' --exclude '.ruff_cache' --exclude '.mypy_cache' \
   "$ROOT/backend/" "$BUILD_DIR/stage-backend/backend/"
 cp "$ROOT/scripts/startup.sh" "$BUILD_DIR/stage-backend/scripts/startup.sh"
+
+# O backend serve o .zip do app edge a partir de edge/dist (irmão de backend/).
+if [ -d "$ROOT/edge/dist" ]; then
+  mkdir -p "$BUILD_DIR/stage-backend/edge"
+  cp -R "$ROOT/edge/dist" "$BUILD_DIR/stage-backend/edge/dist"
+else
+  echo "AVISO: edge/dist ausente; o download do app edge ficará indisponível. Rode edge/build.sh antes do deploy."
+fi
 (cd "$ROOT/backend" && uv export --frozen --no-dev --no-hashes --format requirements-txt \
   > "$BUILD_DIR/stage-backend/requirements.txt")
 (cd "$BUILD_DIR/stage-backend" && zip -qr "$BUILD_DIR/backend.zip" .)

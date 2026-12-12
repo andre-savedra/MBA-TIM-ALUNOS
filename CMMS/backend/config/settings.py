@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     "apps.maintenance",
     "apps.telemetry",
     "apps.integrations",
+    "apps.ml",
 ]
 
 MIDDLEWARE = [
@@ -221,6 +222,11 @@ MQTT_BATCH_SIZE = int(env("MQTT_BATCH_SIZE", "50"))
 # a senha do broker no banco. Sem MQTT_CREDENTIALS_KEY, deriva de SECRET_KEY.
 MQTT_WORKER_ENABLED = env_bool("MQTT_WORKER_ENABLED", True)
 MQTT_CREDENTIALS_KEY = env("MQTT_CREDENTIALS_KEY", "")
+
+# Detector de anomalias (ML): diretório dos binários do app edge e endereço
+# público do CMMS usado no config.json do pacote (vazio = usa o host da requisição).
+ML_EDGE_DIST_DIR = env("ML_EDGE_DIST_DIR", str(REPO_DIR / "edge" / "dist"))
+CMMS_PUBLIC_BASE_URL = env("CMMS_PUBLIC_BASE_URL", "")
 
 POWERBI_TENANT_ID = env("POWERBI_TENANT_ID", "")
 POWERBI_CLIENT_ID = env("POWERBI_CLIENT_ID", "")

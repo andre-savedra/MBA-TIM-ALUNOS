@@ -25,6 +25,9 @@ SKIP_DIRS = {
     ".ruff_cache",
     "coverage",
     ".mypy_cache",
+    ".tools",
+    ".tmp",
+    ".edge-profile",
 }
 
 SKIP_FILES = {".env", ".env.local", ".env.production", "package-lock.json"}

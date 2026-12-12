@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CMMS-SENAI · Detector de anomalias (edge)</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --panel: #121a26;
+    --panel-2: #172234;
+    --line: #243247;
+    --text: #e8eef8;
+    --muted: #8ea0b8;
+    --accent: #38bdf8;
+    --accent-2: #22d3ee;
+    --ok: #34d399;
+    --bad: #f87171;
+    --warn: #fbbf24;
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.08), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 14px;
+  }
+  header {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 26px 22px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #6366f1);
+    display: grid; place-items: center;
+    font-weight: 800; letter-spacing: -0.5px; color: #06121f;
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
+  .subtitle { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip {
+    border: 1px solid var(--line);
+    background: rgba(23, 34, 52, 0.7);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .chip strong { color: var(--text); font-weight: 600; }
+  main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 14px 22px 40px;
+    display: grid;
+    gap: 16px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card, .section {
+    background: linear-gradient(180deg, rgba(23, 34, 52, 0.92), rgba(18, 26, 38, 0.92));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card { padding: 16px 16px 14px; min-height: 132px; display: flex; flex-direction: column; }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--muted);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12), 0 0 14px rgba(52, 211, 153, 0.55); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.12), 0 0 14px rgba(248, 113, 113, 0.5); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12), 0 0 14px rgba(251, 191, 36, 0.45); }
+  .state { font-size: 17px; font-weight: 650; margin-bottom: 6px; }
+  .detail { color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+  .detail b { color: var(--text); font-weight: 600; }
+  .big { font-size: 32px; font-weight: 750; letter-spacing: -0.8px; line-height: 1; margin: 2px 0 8px; }
+  .big small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 650;
+    border: 1px solid transparent; width: fit-content;
+  }
+  .badge.ok { color: #b9f8dd; background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.35); }
+  .badge.bad { color: #ffd0d0; background: rgba(248, 113, 113, 0.13); border-color: rgba(248, 113, 113, 0.4); }
+  .badge.neutral { color: var(--muted); background: rgba(142, 160, 184, 0.1); border-color: var(--line); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .section { padding: 16px 18px 18px; }
+  .section h2 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .section .hint { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .chart-wrap { position: relative; width: 100%; height: 260px; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .empty {
+    position: absolute; inset: 0; display: none; place-items: center;
+    color: var(--muted); font-size: 13px;
+  }
+  .empty.show { display: grid; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 7px; border-bottom: 1px solid rgba(36, 50, 71, 0.65); }
+  th {
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px;
+    font-size: 10.5px; font-weight: 650;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.empty-row { color: var(--muted); text-align: center; padding: 18px 8px; }
+  .bar { height: 6px; border-radius: 999px; background: rgba(36, 50, 71, 0.85); overflow: hidden; min-width: 60px; }
+  .bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+  .scroll { max-height: 300px; overflow: auto; }
+  .scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+  .pending { color: var(--warn); font-size: 11.5px; }
+  .episode-order { font-weight: 700; color: var(--accent-2); }
+  form.config {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+  input {
+    background: #0d1520;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 10px 11px;
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+  }
+  input:focus { border-color: rgba(56, 189, 248, 0.65); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12); }
+  .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  button {
+    border: 0; cursor: pointer; border-radius: 9px;
+    padding: 10px 18px; font-weight: 700; font-size: 13px; color: #06121f;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 18px rgba(56, 189, 248, 0.22);
+  }
+  button:hover { filter: brightness(1.06); }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .form-msg { font-size: 12.5px; color: var(--muted); }
+  .form-msg.ok { color: var(--ok); }
+  .form-msg.err { color: var(--bad); }
+  .foot { color: var(--muted); font-size: 11.5px; text-align: center; padding-top: 2px; }
+  .conn-warning {
+    display: none; border: 1px solid rgba(248, 113, 113, 0.4);
+    background: rgba(248, 113, 113, 0.1); color: #ffd0d0;
+    border-radius: 10px; padding: 9px 12px; font-size: 12.5px;
+  }
+  .conn-warning.show { display: block; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .cards { grid-template-columns: 1fr; }
+    form.config { grid-template-columns: 1fr; }
+    header { padding-top: 18px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">CE</div>
+    <div>
+      <h1>CMMS-SENAI · Detector de anomalias</h1>
+      <div class="subtitle">app edge <strong>rms-z-v1</strong> · monitoramento local do broker MQTT</div>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="chip">Modelo: <strong id="model-name">—</strong></span>
+    <span class="chip">Ativo: <strong id="asset-name">—</strong></span>
+    <span class="chip">Host: <strong id="host-name">—</strong></span>
+  </div>
+</header>
+
+<main>
+  <div id="conn-warning" class="conn-warning">Sem comunicação com o painel local. Verifique se o executável continua rodando.</div>
+
+  <section class="cards" aria-label="Resumo">
+    <article class="card">
+      <h2><span id="cmms-dot" class="dot"></span> CMMS</h2>
+      <div id="cmms-state" class="state">—</div>
+      <div class="detail">
+        Última resposta: <b id="cmms-response">—</b><br>
+        Último sucesso: <b id="cmms-ok">—</b>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><span id="broker-dot" class="dot"></span> Broker local</h2>
+      <div id="broker-state" class="state">—</div>
+      <div class="detail">
+        <b id="broker-url">—</b><br>
+        Tópico: <b id="broker-topic">—</b>
+        <div id="broker-error"></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><span id="data-dot" class="dot"></span> Recebendo dados</h2>
+      <div class="big"><span id="messages">0</span> <small>mensagens</small></div>
+      <div class="detail">Última mensagem: <b id="last-message">nunca</b></div>
+    </article>
+
+    <article class="card">
+      <h2><span id="score-dot" class="dot"></span> Último score</h2>
+      <div class="big"><span id="last-score">—</span></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="verdict" class="badge neutral">sem dados</span>
+        <span class="detail">limiar <b id="threshold">—</b></span>
+      </div>
+      <div class="detail" style="margin-top:8px">Leituras anômalas seguidas: <b id="consecutive">0</b> de <b id="persistence">—</b></div>
+    </article>
+  </section>
+
+  <div class="grid-2">
+    <section class="section">
+      <h2>Últimas 120 leituras</h2>
+      <div class="hint">Score RMS dos z-scores · linha tracejada = limiar do modelo</div>
+      <div class="chart-wrap">
+        <canvas id="chart" aria-label="Gráfico de scores"></canvas>
+        <div id="chart-empty" class="empty">Sem leituras ainda. Aguardando mensagens do broker.</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Contribuições da última leitura</h2>
+      <div class="hint">Variáveis ordenadas por |z|</div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Variável</th><th class="num">Valor</th><th class="num">z</th><th>Peso</th></tr>
+          </thead>
+          <tbody id="contributions-body">
+            <tr><td class="empty-row" colspan="4">Sem contribuições.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="section">
+    <h2>Episódios e ordens de manutenção</h2>
+    <div class="hint">Uma ordem é aberta ao confirmar o número de leituras anômalas seguidas configurado no modelo.</div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Leitura</th><th class="num">Score</th><th>Ordem</th><th>Detectado em</th></tr>
+        </thead>
+        <tbody id="episodes-body">
+          <tr><td class="empty-row" colspan="4">Nenhum episódio registrado.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Configuração</h2>
+    <div class="hint">Alterações são gravadas no <b>config.json</b> ao lado do executável e o broker é reconectado. A chave de API não é exibida.</div>
+    <form id="config-form" class="config" autocomplete="off">
+      <div class="field full">
+        <label for="cfg-cmms">URL do CMMS</label>
+        <input id="cfg-cmms" name="cmms_base_url" type="url" placeholder="http://127.0.0.1:8000" required>
+      </div>
+      <div class="field full">
+        <label for="cfg-broker">Broker MQTT</label>
+        <input id="cfg-broker" name="broker_url" type="text" placeholder="mqtt://127.0.0.1:1883 ou ws://host:80/mqtt" required>
+      </div>
+      <div class="field full">
+        <label for="cfg-topic">Tópico</label>
+        <input id="cfg-topic" name="topic" type="text" placeholder="cmms/uf1/at-1000" required>
+      </div>
+      <div class="field">
+        <label for="cfg-user">Usuário MQTT (opcional)</label>
+        <input id="cfg-user" name="username" type="text" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="cfg-pass">Senha MQTT (opcional)</label>
+        <input id="cfg-pass" name="password" type="password" autocomplete="current-password" placeholder="sem senha">
+      </div>
+      <div class="actions">
+        <button id="save-button" type="submit">Salvar e reconectar</button>
+        <span id="form-msg" class="form-msg"></span>
+      </div>
+    </form>
+  </section>
+
+  <div class="foot">Painel acessível apenas em 127.0.0.1 · os dados nunca saem deste computador além das chamadas autenticadas ao CMMS.</div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const state = { formInitialized: false, lastStatus: null, failures: 0 };
+
+  function numberText(value, digits) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+    return Number(value).toFixed(digits);
+  }
+
+  function orderText(value) {
+    if (value === null || value === undefined || value === "") return "";
+    if (typeof value === "number" && Number.isInteger(value)) return String(value);
+    return String(value);
+  }
+
+  function ageText(iso) {
+    if (!iso) return "nunca";
+    const moment = new Date(iso).getTime();
+    if (!Number.isFinite(moment)) return "—";
+    const seconds = Math.max(0, (Date.now() - moment) / 1000);
+    if (seconds < 5) return "agora";
+    if (seconds < 60) return "há " + Math.floor(seconds) + " s";
+    if (seconds < 3600) return "há " + Math.floor(seconds / 60) + " min";
+    if (seconds < 86400) return "há " + Math.floor(seconds / 3600) + " h";
+    return "há " + Math.floor(seconds / 86400) + " d";
+  }
+
+  function dateTimeText(iso) {
+    if (!iso) return "—";
+    const moment = new Date(iso);
+    if (!Number.isFinite(moment.getTime())) return "—";
+    return moment.toLocaleString("pt-BR", { hour12: false });
+  }
+
+  function setDot(element, kind) {
+    element.className = "dot" + (kind ? " " + kind : "");
+  }
+
+  function setBadge(element, kind, text) {
+    element.className = "badge " + kind;
+    element.textContent = text;
+  }
+
+  function render(status) {
+    state.lastStatus = status;
+    $("model-name").textContent = status.model_name || "—";
+    $("asset-name").textContent = status.asset_name || "—";
+    $("host-name").textContent = status.hostname || "—";
+
+    // CMMS
+    setDot($("cmms-dot"), status.cmms_online ? "ok" : "bad");
+    $("cmms-state").textContent = status.cmms_online ? "Online" : "Offline";
+    $("cmms-response").textContent = status.cmms_last_response || "—";
+    $("cmms-ok").textContent = status.cmms_last_ok_at
+      ? ageText(status.cmms_last_ok_at) + " (" + dateTimeText(status.cmms_last_ok_at) + ")"
+      : "nunca";
+
+    // Broker
+    setDot($("broker-dot"), status.broker_connected ? "ok" : "bad");
+    $("broker-state").textContent = status.broker_connected ? "Conectado" : "Desconectado";
+    $("broker-url").textContent = status.broker_url || "—";
+    $("broker-topic").textContent = status.topic || "—";
+    $("broker-error").textContent = status.broker_error ? "Último erro: " + status.broker_error : "";
+
+    // Dados
+    const hasMessages = Number(status.messages) > 0;
+    setDot($("data-dot"), hasMessages ? "ok" : "warn");
+    $("messages").textContent = Number(status.messages || 0).toLocaleString("pt-BR");
+    $("last-message").textContent = status.last_message_at
+      ? ageText(status.last_message_at) + " (" + dateTimeText(status.last_message_at) + ")"
+      : "nunca";
+
+    // Score
+    const hasScore = typeof status.last_score === "number" && Number.isFinite(status.last_score);
+    $("last-score").textContent = hasScore ? numberText(status.last_score, 3) : "—";
+    const verdict = status.verdict || "sem dados";
+    let verdictKind = "neutral";
+    let verdictLabel = "Sem dados";
+    if (verdict === "ok") { verdictKind = "ok"; verdictLabel = "OK"; }
+    if (verdict === "anomalia") { verdictKind = "bad"; verdictLabel = "Anomalia"; }
+    setBadge($("verdict"), verdictKind, verdictLabel);
+    setDot($("score-dot"), verdict === "anomalia" ? "bad" : (hasScore ? "ok" : "warn"));
+    $("threshold").textContent = numberText(status.threshold, 3);
+    $("consecutive").textContent = String(status.consecutive || 0);
+    $("persistence").textContent = String(status.persistence || "—");
+
+    renderChart(status.readings || [], Number(status.threshold) || 0);
+    renderContributions(status.contributions || []);
+    renderEpisodes(status.episodes || []);
+
+    if (!state.formInitialized) {
+      $("cfg-broker").value = status.broker_url || "";
+      $("cfg-topic").value = status.topic || "";
+      $("cfg-user").value = status.username || "";
+      $("cfg-cmms").value = status.cmms_base_url || "";
+      state.formInitialized = true;
+    }
+    $("cfg-pass").placeholder = status.has_password ? "•••••• (senha atual mantida)" : "sem senha";
+  }
+
+  function renderContributions(contributions) {
+    const body = $("contributions-body");
+    body.textContent = "";
+    if (!contributions.length) {
+      body.innerHTML = '<tr><td class="empty-row" colspan="4">Sem contribuições na última leitura.</td></tr>';
+      return;
+    }
+    let maxZ = 0;
+    contributions.forEach((item) => { maxZ = Math.max(maxZ, Math.abs(Number(item.z) || 0)); });
+    contributions.forEach((item) => {
+      const row = document.createElement("tr");
+      const variable = document.createElement("td");
+      variable.textContent = item.variable;
+      const value = document.createElement("td");
+      value.className = "num";
+      value.textContent = numberText(item.value, 3);
+      const z = document.createElement("td");
+      z.className = "num";
+      z.textContent = numberText(item.z, 3);
+      const weight = document.createElement("td");
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const fill = document.createElement("span");
+      const ratio = maxZ > 0 ? Math.abs(Number(item.z) || 0) / maxZ : 0;
+      fill.style.width = Math.max(4, Math.round(ratio * 100)) + "%";
+      if (Math.abs(Number(item.z) || 0) >= 3) fill.style.background = "linear-gradient(90deg, #fbbf24, #f87171)";
+      bar.appendChild(fill);
+      weight.appendChild(bar);
+      row.append(variable, value, z, weight);
+      body.appendChild(row);
+    });
+  }
+
+  function renderEpisodes(episodes) {
+    const body = $("episodes-body");
+    body.textContent = "";
+    if (!episodes.length) {
+      body.innerHTML = '<tr><td class="empty-row" colspan="4">Nenhum episódio registrado.</td></tr>';
+      return;
+    }
+    episodes.slice().reverse().forEach((episode) => {
+      const row = document.createElement("tr");
+      const reading = document.createElement("td");
+      reading.textContent = dateTimeText(episode.reading_at);
+      const score = document.createElement("td");
+      score.className = "num";
+      score.textContent = numberText(episode.score, 3);
+      const order = document.createElement("td");
+      const orderNumber = orderText(episode.order_number);
+      if (orderNumber) {
+        order.className = "episode-order";
+        order.textContent = "#" + orderNumber;
+      } else {
+        order.className = "pending";
+        order.textContent = "enviando…";
+      }
+      const created = document.createElement("td");
+      created.textContent = dateTimeText(episode.created_at);
+      row.append(reading, score, order, created);
+      body.appendChild(row);
+    });
+  }
+
+  function renderChart(readings, threshold) {
+    const canvas = $("chart");
+    const empty = $("chart-empty");
+    const scores = readings
+      .map((item, index) => ({ index, score: item.score }))
+      .filter((item) => typeof item.score === "number" && Number.isFinite(item.score));
+    empty.classList.toggle("show", scores.length === 0);
+    if (!canvas.getContext) return;
+
+    const context = canvas.getContext("2d");
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 600);
+    const height = Math.max(200, canvas.clientHeight || 260);
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+
+    const padding = { left: 42, right: 14, top: 16, bottom: 24 };
+    const plotWidth = width - padding.left - padding.right;
+    const plotHeight = height - padding.top - padding.bottom;
+
+    let maximum = Math.max(1, threshold);
+    scores.forEach((item) => { maximum = Math.max(maximum, item.score); });
+    maximum = maximum * 1.18;
+
+    const yOf = (value) => padding.top + plotHeight - (value / maximum) * plotHeight;
+    const xOf = (index) => {
+      const total = Math.max(1, readings.length - 1);
+      return padding.left + (index / total) * plotWidth;
+    };
+
+    context.font = '11px "Segoe UI", system-ui, sans-serif';
+    context.textBaseline = "middle";
+    context.strokeStyle = "rgba(36, 50, 71, 0.9)";
+    context.fillStyle = "#8ea0b8";
+    context.lineWidth = 1;
+    for (let step = 0; step <= 4; step += 1) {
+      const value = (maximum / 4) * step;
+      const y = yOf(value);
+      context.beginPath();
+      context.moveTo(padding.left, y);
+      context.lineTo(width - padding.right, y);
+      context.stroke();
+      context.textAlign = "right";
+      context.fillText(value.toFixed(2), padding.left - 8, y);
+    }
+
+    if (threshold > 0) {
+      const y = yOf(threshold);
+      context.save();
+      context.setLineDash([6, 5]);
+      context.strokeStyle = "rgba(251, 191, 36, 0.85)";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(padding.left, y);
+      context.lineTo(width - padding.right, y);
+      context.stroke();
+      context.restore();
+      context.fillStyle = "rgba(251, 191, 36, 0.95)";
+      context.textAlign = "left";
+      context.fillText("limiar " + threshold.toFixed(3), padding.left + 6, Math.max(10, y - 10));
+    }
+
+    if (scores.length > 0) {
+      context.beginPath();
+      scores.forEach((item, position) => {
+        const x = xOf(item.index);
+        const y = yOf(item.score);
+        if (position === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      });
+      context.strokeStyle = "#38bdf8";
+      context.lineWidth = 2;
+      context.lineJoin = "round";
+      context.stroke();
+
+      scores.forEach((item) => {
+        const x = xOf(item.index);
+        const y = yOf(item.score);
+        const anomalous = threshold > 0 && item.score >= threshold;
+        context.beginPath();
+        context.arc(x, y, anomalous ? 3.4 : 2.2, 0, Math.PI * 2);
+        context.fillStyle = anomalous ? "#f87171" : "#22d3ee";
+        context.fill();
+      });
+    } else {
+      context.fillStyle = "#8ea0b8";
+      context.textAlign = "center";
+      context.fillText("Aguardando leituras", padding.left + plotWidth / 2, padding.top + plotHeight / 2);
+    }
+
+    if (readings.length > 0) {
+      context.fillStyle = "#8ea0b8";
+      context.textAlign = "left";
+      const first = new Date(readings[0].t);
+      const last = new Date(readings[readings.length - 1].t);
+      if (Number.isFinite(first.getTime())) {
+        context.fillText(first.toLocaleTimeString("pt-BR", { hour12: false }), padding.left, height - 9);
+      }
+      if (Number.isFinite(last.getTime())) {
+        context.textAlign = "right";
+        context.fillText(last.toLocaleTimeString("pt-BR", { hour12: false }), width - padding.right, height - 9);
+      }
+    }
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const status = await response.json();
+      state.failures = 0;
+      $("conn-warning").classList.remove("show");
+      render(status);
+    } catch (error) {
+      state.failures += 1;
+      if (state.failures >= 2) $("conn-warning").classList.add("show");
+    }
+  }
+
+  $("config-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("save-button");
+    const message = $("form-msg");
+    const body = {
+      broker_url: $("cfg-broker").value.trim(),
+      topic: $("cfg-topic").value.trim(),
+      username: $("cfg-user").value,
+      cmms_base_url: $("cfg-cmms").value.trim(),
+    };
+    const password = $("cfg-pass").value;
+    if (password !== "") body.password = password;
+
+    button.disabled = true;
+    message.className = "form-msg";
+    message.textContent = "Salvando…";
+    try {
+      const response = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.ok) {
+        message.className = "form-msg ok";
+        message.textContent = data.message || "Configuração salva.";
+        $("cfg-pass").value = "";
+        state.formInitialized = true;
+        setTimeout(refresh, 400);
+      } else {
+        message.className = "form-msg err";
+        message.textContent = data.error || ("Falha ao salvar (HTTP " + response.status + ").");
+      }
+    } catch (error) {
+      message.className = "form-msg err";
+      message.textContent = "Falha de comunicação com o painel local.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (state.lastStatus) renderChart(state.lastStatus.readings || [], Number(state.lastStatus.threshold) || 0);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
+
+  refresh();
+  setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

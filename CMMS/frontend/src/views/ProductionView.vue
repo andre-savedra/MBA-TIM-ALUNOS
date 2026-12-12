@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Chart from 'primevue/chart'
 import {
@@ -33,6 +34,8 @@ import type {
   TelemetryGrouped,
   TelemetryMessage,
   TelemetrySource,
+  TelemetryVariable,
+  VariableGroup,
 } from '@/api/types'
 import { useNotificationsStore } from '@/stores/notifications'
 
@@ -47,6 +50,7 @@ ChartJS.register(
 )
 
 const notifications = useNotificationsStore()
+const router = useRouter()
 
 const grouped = ref<TelemetryGrouped | null>(null)
 const loading = ref(true)
@@ -67,7 +71,7 @@ const historyEnd = ref('')
 const historyPage = ref(1)
 const historyError = ref('')
 
-const variables = ref<Array<{ name: string; numeric: boolean; count: number }>>([])
+const variables = ref<TelemetryVariable[]>([])
 const selectedVariable = ref('')
 const series = ref<SeriesResponse | null>(null)
 const seriesLoading = ref(false)
@@ -83,6 +87,29 @@ const connectedSources = computed(() => {
   return filterSources(items)
 })
 const disconnectedSources = computed(() => filterSources(grouped.value?.disconnected ?? []))
+
+/** Variáveis agrupadas pelo nível do JSON, numéricas primeiro e com "(texto)". */
+const variableGroups = computed<VariableGroup[]>(() => {
+  const groups = new Map<string, VariableGroup>()
+  const ordered = [...variables.value].sort((left, right) => {
+    if (left.numeric !== right.numeric) return left.numeric ? -1 : 1
+    return left.name.localeCompare(right.name)
+  })
+  for (const variable of ordered) {
+    const label = variable.group || 'Raiz da mensagem'
+    if (!groups.has(label)) groups.set(label, { label, items: [] })
+    groups.get(label)?.items.push({
+      ...variable,
+      display: `${variable.label || variable.name}${variable.numeric ? '' : ' (texto)'}`,
+    })
+  }
+  return [...groups.values()]
+})
+
+function openMachineLearning(): void {
+  if (!selected.value) return
+  router.push({ name: 'ml-training', query: { asset: selected.value.asset } })
+}
 
 const stale = computed(() => {
   if (!lastReceivedAt.value || !selected.value) return !lastReceivedAt.value
@@ -404,6 +431,14 @@ onBeforeUnmount(stopPolling)
                 {{ selected.connected ? 'Conectado' : 'Sem conexão recente' }}
               </span>
               <Button
+                label="Machine Learning"
+                icon="pi pi-chart-line"
+                size="small"
+                outlined
+                data-test="ml-button"
+                @click="openMachineLearning"
+              />
+              <Button
                 :label="paused ? 'Retomar' : 'Pausar'"
                 :icon="paused ? 'pi pi-play' : 'pi pi-pause'"
                 size="small"
@@ -507,9 +542,13 @@ onBeforeUnmount(stopPolling)
                 <Select
                   id="variable"
                   v-model="selectedVariable"
-                  :options="variables"
-                  option-label="name"
+                  :options="variableGroups"
+                  option-group-label="label"
+                  option-group-children="items"
+                  option-label="display"
                   option-value="name"
+                  filter
+                  filter-placeholder="Buscar variável"
                   placeholder="Selecione"
                   data-test="variable-select"
                   @change="onVariableChange"
@@ -526,7 +565,7 @@ onBeforeUnmount(stopPolling)
                 {{ series.message || 'A variável selecionada não é numérica.' }}
               </div>
               <div v-else-if="series && series.points.length" style="height: 320px" class="mt-2">
-                <Chart type="line" :data="chartData" :options="chartOptions" />
+                <Chart type="line" :data="chartData" :options="chartOptions" style="height: 100%" />
                 <p class="hint muted" style="margin: 6px 0 0">
                   {{ series.gaps }} ponto(s) sem leitura (lacunas preservadas, sem interpolação).
                 </p>

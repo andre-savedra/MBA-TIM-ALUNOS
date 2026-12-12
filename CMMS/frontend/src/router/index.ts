@@ -50,6 +50,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'telemetry.view', title: 'Dados de produção' },
       },
       {
+        path: 'ml',
+        name: 'ml-training',
+        component: () => import('@/views/MLTrainingView.vue'),
+        meta: { permission: 'telemetry.view', title: 'Machine Learning' },
+      },
+      {
         path: 'reports',
         name: 'reports',
         component: () => import('@/views/ReportsView.vue'),

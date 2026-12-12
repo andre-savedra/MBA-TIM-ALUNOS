@@ -216,6 +216,23 @@ export interface SeriesResponse {
   points: SeriesPoint[]
   gaps: number
   message?: string
+  label?: string
+  group?: string
+  readings?: number
+}
+
+export interface TelemetryVariable {
+  name: string
+  label: string
+  group: string
+  numeric: boolean
+  textual: boolean
+  count: number
+}
+
+export interface VariableGroup {
+  label: string
+  items: Array<TelemetryVariable & { display: string }>
 }
 
 export interface MqttBrokerStatus {

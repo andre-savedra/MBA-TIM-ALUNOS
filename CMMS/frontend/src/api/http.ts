@@ -25,7 +25,6 @@ export const http = axios.create({
   baseURL: API_BASE,
   withCredentials: true,
   timeout: 30000,
-  headers: { 'Content-Type': 'application/json' },
 })
 
 export const refreshClient = axios.create({

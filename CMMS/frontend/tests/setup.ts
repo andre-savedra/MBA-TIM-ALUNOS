@@ -19,8 +19,7 @@ const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
   dispatchEvent: vi.fn(),
 }))
 
-window.matchMedia = window.matchMedia ?? matchMediaMock
-globalThis.matchMedia = globalThis.matchMedia ?? window.matchMedia
+window.matchMedia = matchMediaMock as unknown as typeof window.matchMedia
 globalThis.matchMedia = window.matchMedia
 
 if (!URL.createObjectURL) {

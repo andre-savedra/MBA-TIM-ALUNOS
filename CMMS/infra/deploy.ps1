@@ -175,6 +175,14 @@ New-Item -ItemType Directory -Force -Path $stageFrontend | Out-Null
 Copy-Item -Path (Join-Path $Root 'backend') -Destination (Join-Path $stageBackend 'backend') -Recurse -Force
 Copy-Item -Path (Join-Path $Root 'scripts\startup.sh') -Destination (Join-Path $stageBackend 'scripts\startup.sh') -Force
 
+# O backend serve o .zip do app edge a partir de edge/dist (irmão de backend/).
+$edgeDist = Join-Path $Root 'edge\dist'
+if (Test-Path $edgeDist) {
+    Copy-Item -Path $edgeDist -Destination (Join-Path $stageBackend 'edge\dist') -Recurse -Force
+} else {
+    Write-Warning 'edge/dist ausente: o download do app edge ficará indisponível. Rode edge\build.ps1 antes do deploy.'
+}
+
 $backendStageCode = Join-Path $stageBackend 'backend'
 Get-ChildItem -Path $backendStageCode -Recurse -Directory -Force -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -in @('.venv', '__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache') } |

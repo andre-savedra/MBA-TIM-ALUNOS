@@ -24,6 +24,11 @@ frontend/dist/
 frontend/coverage/
 *.tsbuildinfo
 
+# Ferramentas locais (uv/Go baixados no bootstrap) e caches de execução
+.tools/
+.tmp/
+frontend/scripts/.edge-profile/
+
 # Editores / sistema
 .DS_Store
 .idea/

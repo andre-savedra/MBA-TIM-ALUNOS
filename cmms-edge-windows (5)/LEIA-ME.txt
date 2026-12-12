@@ -1,0 +1,15 @@
+CMMS-SENAI · Detector de anomalias (edge)
+=========================================
+
+Modelo: Detector Compressor
+Ativo: Compressor (C01)
+
+1. Dê dois cliques no executável (cmms-edge).
+2. O painel abre em http://127.0.0.1:8765 e mostra a conexão com o CMMS,
+   o broker local, se está recebendo dados e o último score.
+3. Broker, tópico e URL do CMMS podem ser alterados no próprio painel.
+
+Windows: se aparecer o SmartScreen, use 'Mais informações > Executar assim mesmo'.
+macOS: sem certificado de desenvolvedor, libere em Ajustes > Privacidade e
+Segurança > 'Abrir mesmo assim', ou rode:
+  xattr -dr com.apple.quarantine <pasta-do-app>

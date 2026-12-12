@@ -1,0 +1,26 @@
+{
+  "cmms_base_url": "http://127.0.0.1:8000",
+  "api_key": "AEd1zWIH8LPW6JrFz8rkDt9jpQQ9MPYF-ixTEJbnJ_4",
+  "model_id": "62d727dc-a5bf-4ea6-8991-0ca440c27be8",
+  "model_name": "Detector Compressor",
+  "asset_name": "Compressor",
+  "asset_code": "C01",
+  "broker_url": "mqtt://127.0.0.1:1883",
+  "topic": "senai/tim2026/professor/medicoes/0cdf340984cbae93dcc4d193",
+  "persistence": 3,
+  "max_gap_minutes": 30,
+  "panel_port": 8765,
+  "model": {
+    "method": "rms-z-v1",
+    "threshold": 2.2916346565920276,
+    "stats": {
+      "data[].data.surfaceTemperature": {
+        "mean": 48.662596112311014,
+        "std": 4.07314302770376,
+        "count": 463
+      }
+    },
+    "persistence": 3,
+    "max_gap_minutes": 30
+  }
+}

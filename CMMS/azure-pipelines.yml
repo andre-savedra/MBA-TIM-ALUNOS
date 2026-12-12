@@ -132,11 +132,42 @@ stages:
               npm run build
             displayName: Vitest e build Vite
 
+      - job: EdgeTests
+        displayName: Go do app edge e paridade
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: GoTool@0
+            inputs:
+              versionSpec: '1.23.4'
+          - script: |
+              cd edge
+              go test ./...
+            displayName: go test (paridade com o backend)
+
   - stage: Build
-    displayName: Empacotar backend e frontend
+    displayName: Empacotar backend, frontend e app edge
     dependsOn: Tests
     jobs:
+      - job: EdgeBuild
+        displayName: Compilar app edge
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: GoTool@0
+            inputs:
+              versionSpec: '1.23.4'
+          - script: |
+              cd edge
+              bash build.sh
+            displayName: Build Windows/Linux/macOS universal
+          - publish: edge/dist
+            artifact: edge-dist
+
       - job: Package
+        dependsOn: EdgeBuild
         pool:
           vmImage: ubuntu-latest
         steps:
@@ -150,11 +181,15 @@ stages:
           - task: astral-sh/setup-uv@v6
             inputs:
               version: $(uvVersion)
+          - download: current
+            artifact: edge-dist
           - script: |
               set -e
               BACKEND_DROP="$(Build.ArtifactStagingDirectory)/backend-drop"
               FRONTEND_DROP="$(Build.ArtifactStagingDirectory)/frontend-drop"
-              mkdir -p "$BACKEND_DROP/scripts" "$FRONTEND_DROP"
+              mkdir -p "$BACKEND_DROP/scripts" "$FRONTEND_DROP" "$BACKEND_DROP/edge/dist"
+
+              cp -R "$(Pipeline.Workspace)/edge-dist/." "$BACKEND_DROP/edge/dist/"
 
               cd backend
               uv export --frozen --no-dev --no-hashes --format requirements-txt > "$BACKEND_DROP/requirements.txt"

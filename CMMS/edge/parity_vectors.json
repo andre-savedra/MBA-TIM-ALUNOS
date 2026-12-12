@@ -1,0 +1,454 @@
+{
+  "method": "rms-z-v1",
+  "cases": [
+    {
+      "name": "envelope_mfm",
+      "model": {
+        "method": "rms-z-v1",
+        "threshold": 1.0,
+        "stats": {
+          "temperatura": {
+            "mean": 50.0,
+            "std": 2.0,
+            "count": 100
+          },
+          "vibracao": {
+            "mean": 2.0,
+            "std": 0.5,
+            "count": 100
+          },
+          "velX": {
+            "mean": 1.8,
+            "std": 0.2,
+            "count": 100
+          }
+        },
+        "persistence": 3,
+        "max_gap_minutes": 30
+      },
+      "payloads": [
+        {
+          "received_at": "2026-12-12T09:31:31+00:00",
+          "payload": {
+            "sensorId": "0cdf340984cbae93dcc4d193",
+            "data": [
+              {
+                "timestamp": "2026-12-12T09:31:30.449Z",
+                "data": {
+                  "surfaceTemperature": 49.2,
+                  "velX": 1.77,
+                  "status": true
+                }
+              },
+              {
+                "timestamp": "2026-12-12T09:32:00.000Z",
+                "data": {
+                  "surfaceTemperature": 50.4,
+                  "velX": 1.9
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expected_readings": [
+        {
+          "t": "2026-12-12T09:31:30.449000+00:00",
+          "v": {
+            "sensorId": "0cdf340984cbae93dcc4d193",
+            "data[].timestamp": "2026-12-12T09:31:30.449Z",
+            "data[].data.surfaceTemperature": 49.2,
+            "data[].data.velX": 1.77,
+            "data[].data.status": true
+          }
+        },
+        {
+          "t": "2026-12-12T09:32:00+00:00",
+          "v": {
+            "sensorId": "0cdf340984cbae93dcc4d193",
+            "data[].timestamp": "2026-12-12T09:32:00.000Z",
+            "data[].data.surfaceTemperature": 50.4,
+            "data[].data.velX": 1.9
+          }
+        }
+      ],
+      "expected": [
+        {
+          "t": "2026-12-12T09:31:30.449000+00:00",
+          "score": null,
+          "contributions": [],
+          "anomaly": false,
+          "episode": false,
+          "ignored": false
+        },
+        {
+          "t": "2026-12-12T09:32:00+00:00",
+          "score": null,
+          "contributions": [],
+          "anomaly": false,
+          "episode": false,
+          "ignored": false
+        }
+      ]
+    },
+    {
+      "name": "payload_plano",
+      "model": {
+        "method": "rms-z-v1",
+        "threshold": 1.0,
+        "stats": {
+          "temperatura": {
+            "mean": 50.0,
+            "std": 2.0,
+            "count": 100
+          },
+          "vibracao": {
+            "mean": 2.0,
+            "std": 0.5,
+            "count": 100
+          },
+          "velX": {
+            "mean": 1.8,
+            "std": 0.2,
+            "count": 100
+          }
+        },
+        "persistence": 3,
+        "max_gap_minutes": 30
+      },
+      "payloads": [
+        {
+          "received_at": "2026-12-12T09:31:31+00:00",
+          "payload": {
+            "temperatura": 51.0,
+            "vibracao": 2.2,
+            "origem": {
+              "gateway": "gw-01"
+            }
+          }
+        }
+      ],
+      "expected_readings": [
+        {
+          "t": "2026-12-12T09:31:31+00:00",
+          "v": {
+            "temperatura": 51.0,
+            "vibracao": 2.2,
+            "origem.gateway": "gw-01"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "t": "2026-12-12T09:31:31+00:00",
+          "score": 0.452769256906871,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 0.5,
+              "value": 51.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 0.40000000000000036,
+              "value": 2.2
+            }
+          ],
+          "anomaly": false,
+          "episode": false,
+          "ignored": false
+        }
+      ]
+    },
+    {
+      "name": "falhas_injetadas",
+      "model": {
+        "method": "rms-z-v1",
+        "threshold": 1.0,
+        "stats": {
+          "temperatura": {
+            "mean": 50.0,
+            "std": 2.0,
+            "count": 100
+          },
+          "vibracao": {
+            "mean": 2.0,
+            "std": 0.5,
+            "count": 100
+          },
+          "velX": {
+            "mean": 1.8,
+            "std": 0.2,
+            "count": 100
+          }
+        },
+        "persistence": 3,
+        "max_gap_minutes": 30
+      },
+      "payloads": [
+        {
+          "received_at": "2026-12-12T10:00:00Z",
+          "payload": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "received_at": "2026-12-12T10:01:00Z",
+          "payload": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "received_at": "2026-12-12T10:02:00Z",
+          "payload": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "received_at": "2026-12-12T10:03:00Z",
+          "payload": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "received_at": "2026-12-12T10:04:00Z",
+          "payload": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        }
+      ],
+      "expected_readings": [
+        {
+          "t": "2026-12-12T10:00:00+00:00",
+          "v": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "t": "2026-12-12T10:01:00+00:00",
+          "v": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "t": "2026-12-12T10:02:00+00:00",
+          "v": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "t": "2026-12-12T10:03:00+00:00",
+          "v": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        },
+        {
+          "t": "2026-12-12T10:04:00+00:00",
+          "v": {
+            "temperatura": 75.0,
+            "vibracao": 6.0,
+            "velX": 1.8
+          }
+        }
+      ],
+      "expected": [
+        {
+          "t": "2026-12-12T10:00:00+00:00",
+          "score": 8.568352622684635,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 12.5,
+              "value": 75.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 8.0,
+              "value": 6.0
+            },
+            {
+              "variable": "velX",
+              "z": 0.0,
+              "value": 1.8
+            }
+          ],
+          "anomaly": true,
+          "episode": false,
+          "ignored": false
+        },
+        {
+          "t": "2026-12-12T10:01:00+00:00",
+          "score": 8.568352622684635,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 12.5,
+              "value": 75.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 8.0,
+              "value": 6.0
+            },
+            {
+              "variable": "velX",
+              "z": 0.0,
+              "value": 1.8
+            }
+          ],
+          "anomaly": true,
+          "episode": false,
+          "ignored": false
+        },
+        {
+          "t": "2026-12-12T10:02:00+00:00",
+          "score": 8.568352622684635,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 12.5,
+              "value": 75.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 8.0,
+              "value": 6.0
+            },
+            {
+              "variable": "velX",
+              "z": 0.0,
+              "value": 1.8
+            }
+          ],
+          "anomaly": true,
+          "episode": true,
+          "ignored": false
+        },
+        {
+          "t": "2026-12-12T10:03:00+00:00",
+          "score": 8.568352622684635,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 12.5,
+              "value": 75.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 8.0,
+              "value": 6.0
+            },
+            {
+              "variable": "velX",
+              "z": 0.0,
+              "value": 1.8
+            }
+          ],
+          "anomaly": true,
+          "episode": false,
+          "ignored": false
+        },
+        {
+          "t": "2026-12-12T10:04:00+00:00",
+          "score": 8.568352622684635,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 12.5,
+              "value": 75.0
+            },
+            {
+              "variable": "vibracao",
+              "z": 8.0,
+              "value": 6.0
+            },
+            {
+              "variable": "velX",
+              "z": 0.0,
+              "value": 1.8
+            }
+          ],
+          "anomaly": true,
+          "episode": false,
+          "ignored": false
+        }
+      ]
+    },
+    {
+      "name": "payload_parcial",
+      "model": {
+        "method": "rms-z-v1",
+        "threshold": 0.5,
+        "stats": {
+          "temperatura": {
+            "mean": 50.0,
+            "std": 2.0,
+            "count": 100
+          },
+          "vibracao": {
+            "mean": 2.0,
+            "std": 0.5,
+            "count": 100
+          },
+          "velX": {
+            "mean": 1.8,
+            "std": 0.2,
+            "count": 100
+          }
+        },
+        "persistence": 3,
+        "max_gap_minutes": 30
+      },
+      "payloads": [
+        {
+          "received_at": "2026-12-12T10:10:00Z",
+          "payload": {
+            "temperatura": 50.0
+          }
+        }
+      ],
+      "expected_readings": [
+        {
+          "t": "2026-12-12T10:10:00+00:00",
+          "v": {
+            "temperatura": 50.0
+          }
+        }
+      ],
+      "expected": [
+        {
+          "t": "2026-12-12T10:10:00+00:00",
+          "score": 0.0,
+          "contributions": [
+            {
+              "variable": "temperatura",
+              "z": 0.0,
+              "value": 50.0
+            }
+          ],
+          "anomaly": false,
+          "episode": false,
+          "ignored": false
+        }
+      ]
+    }
+  ]
+}

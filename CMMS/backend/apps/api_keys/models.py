@@ -17,6 +17,7 @@ VALID_SCOPES = {
     "telemetry:write": "Gerenciar fontes de telemetria",
     "dashboard:read": "Consultar indicadores",
     "reports:read": "Consultar relatórios Power BI",
+    "ml:edge": "Detector de anomalias no app edge",
 }
 
 

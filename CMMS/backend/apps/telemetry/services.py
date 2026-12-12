@@ -38,6 +38,142 @@ def is_number(value) -> bool:  # noqa: ANN001
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+# ---------------------------------------------------------------------------
+# Expansão em leituras (listas de objetos viram uma leitura por elemento).
+# A função ``flatten_payload`` acima é mantida intacta por compatibilidade.
+# ---------------------------------------------------------------------------
+MAX_READINGS_PER_PAYLOAD = 5000
+MAX_SERIES_POINTS = 5000
+MAX_MESSAGES_FOR_READINGS = 20000
+MAX_MESSAGES_FOR_VARIABLES = 500
+
+
+def variable_group(path: str) -> str:
+    """Agrupa variáveis pelo nível do JSON (``data[].data.velX`` → ``data[ ] › data``)."""
+    if "." not in path:
+        return "Raiz da mensagem"
+    prefix = path.rsplit(".", 1)[0]
+    return " › ".join(segment.replace("[]", "[ ]") for segment in prefix.split("."))
+
+
+def variable_label(path: str) -> str:
+    return path.rsplit(".", 1)[-1].replace("[]", "")
+
+
+def _expand_tree(value, path: str = ""):  # noqa: ANN001, ANN202
+    """Expande um nó JSON em linhas ``{caminho: valor}``.
+
+    - listas de objetos geram uma linha por elemento, marcadas com ``[]``;
+    - listas de valores simples continuam como um único valor;
+    - objetos aninhados viram caminhos com ponto.
+    """
+    if isinstance(value, dict):
+        rows: list[dict] = [{}]
+        for key, child in value.items():
+            child_path = f"{path}.{key}" if path else str(key)
+            child_rows = _expand_tree(child, child_path)
+            if not child_rows:
+                continue
+            combined: list[dict] = []
+            for row in rows:
+                for extra in child_rows:
+                    merged = dict(row)
+                    merged.update(extra)
+                    combined.append(merged)
+                    if len(combined) >= MAX_READINGS_PER_PAYLOAD:
+                        break
+                if len(combined) >= MAX_READINGS_PER_PAYLOAD:
+                    break
+            rows = combined
+        return rows
+
+    if isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+        expanded: list[dict] = []
+        for item in value:
+            expanded.extend(_expand_tree(item, f"{path}[]"))
+            if len(expanded) >= MAX_READINGS_PER_PAYLOAD:
+                break
+        return expanded[:MAX_READINGS_PER_PAYLOAD]
+
+    return [{path: value}]
+
+
+def _reading_timestamp(values: dict, fallback):  # noqa: ANN001, ANN202
+    """Horário da leitura: o ``timestamp`` mais profundo do próprio elemento."""
+    best: tuple[int, datetime] | None = None
+    for path, value in values.items():
+        if path.rsplit(".", 1)[-1] != "timestamp" or not isinstance(value, str):
+            continue
+        parsed = parse_datetime(value)
+        if parsed is None:
+            continue
+        if timezone.is_naive(parsed):
+            parsed = timezone.make_aware(parsed)
+        depth = path.count(".")
+        if best is None or depth > best[0]:
+            best = (depth, parsed)
+    if best is not None:
+        return best[1]
+    return fallback or timezone.now()
+
+
+def expand_readings(payload, received_at=None) -> list[dict]:  # noqa: ANN001
+    """Converte um payload em leituras ``{t: datetime, v: {...}}``.
+
+    Payload sem lista gera uma única leitura com as mesmas chaves de
+    ``flatten_payload``, preservando o comportamento anterior.
+    """
+    if isinstance(payload, (dict, list)):
+        rows = _expand_tree(payload)
+    else:
+        rows = [{"value": payload}]
+
+    readings: list[dict] = []
+    for row in rows[:MAX_READINGS_PER_PAYLOAD]:
+        if not row:
+            continue
+        readings.append(
+            {
+                "t": _reading_timestamp(row, received_at),
+                "v": row,
+            }
+        )
+    return readings
+
+
+def readings_for_source(
+    source: TelemetrySource,
+    start=None,
+    end=None,
+    limit_messages: int = MAX_MESSAGES_FOR_READINGS,
+) -> list[dict]:  # noqa: ANN001
+    """Histórico do ativo expandido em leituras ordenadas pelo horário da leitura."""
+    messages = query_messages(source, start, end).order_by("received_at")[:limit_messages]
+    readings: list[dict] = []
+    for message in messages:
+        readings.extend(expand_readings(message.payload, message.received_at))
+    readings.sort(key=lambda item: item["t"])
+    return readings
+
+
+def numeric_dataset(readings: list[dict], variables: list[str] | None = None) -> dict:
+    """Leituras numéricas (sem booleanos) para treino/gráfico."""
+    selected = set(variables or [])
+    result = []
+    names: set[str] = set()
+    for reading in readings:
+        values = {
+            name: float(value)
+            for name, value in reading["v"].items()
+            if is_number(value) and (not selected or name in selected)
+        }
+        if not values:
+            continue
+        names.update(values)
+        result.append({"t": reading["t"].isoformat(), "v": values})
+    return {"readings": result, "variables": sorted(names)}
+
+
 def mqtt_topic_matches(pattern: str, topic: str) -> bool:
     """Suporta curingas MQTT ``+`` (um nível) e ``#`` (vários níveis)."""
 
@@ -129,17 +265,35 @@ def latest_messages(source: TelemetrySource, since=None, limit: int = 20):  # no
 
 
 def available_variables(source: TelemetrySource, start=None, end=None) -> list[dict]:  # noqa: ANN001
-    qs = query_messages(source, start, end)[:500]
+    """Variáveis do período, incluindo as que estão dentro de listas.
+
+    Cada item traz ``name`` (caminho completo), ``label`` (último nível),
+    ``group`` (nível do JSON), ``numeric``, ``textual`` e ``count``.
+    """
+    messages = query_messages(source, start, end).order_by("received_at")[
+        :MAX_MESSAGES_FOR_VARIABLES
+    ]
     stats: dict[str, dict] = {}
-    for message in qs:
-        if not isinstance(message.payload, dict):
-            continue
-        for key, value in flatten_payload(message.payload).items():
-            entry = stats.setdefault(key, {"name": key, "numeric": False, "count": 0})
-            entry["count"] += 1
-            if is_number(value):
-                entry["numeric"] = True
-    return sorted(stats.values(), key=lambda item: item["name"])
+    for message in messages:
+        for reading in expand_readings(message.payload, message.received_at):
+            for path, value in reading["v"].items():
+                entry = stats.setdefault(
+                    path,
+                    {
+                        "name": path,
+                        "label": variable_label(path),
+                        "group": variable_group(path),
+                        "numeric": False,
+                        "textual": False,
+                        "count": 0,
+                    },
+                )
+                entry["count"] += 1
+                if is_number(value):
+                    entry["numeric"] = True
+                elif isinstance(value, str):
+                    entry["textual"] = True
+    return sorted(stats.values(), key=lambda item: (not item["numeric"], item["name"]))
 
 
 def series(
@@ -147,27 +301,46 @@ def series(
     variable: str,
     start=None,
     end=None,
-    limit: int = 2000,
+    limit: int = MAX_SERIES_POINTS,
 ) -> dict:  # noqa: ANN001
-    messages = list(query_messages(source, start, end).order_by("received_at")[:limit])
-    points: list[dict] = []
+    """Série da variável, com um ponto por leitura e horário da leitura.
+
+    A mesma leitura pode chegar em mais de uma mensagem: nesse caso vale a
+    última que tiver valor. Lacunas são preservadas (sem interpolação).
+    """
+    readings = readings_for_source(source, start, end)
+    values_by_time: dict[datetime, float | None] = {}
+    found = False
     numeric_found = False
-    variable_found = False
-    for message in messages:
-        flattened = flatten_payload(message.payload) if isinstance(message.payload, dict) else {}
-        if variable not in flattened:
-            points.append({"timestamp": message.received_at.isoformat(), "value": None})
-            continue
-        variable_found = True
-        value = flattened[variable]
-        if is_number(value):
-            numeric_found = True
-            points.append({"timestamp": message.received_at.isoformat(), "value": value})
-        else:
-            points.append({"timestamp": message.received_at.isoformat(), "value": None})
-    if not variable_found:
+
+    for reading in readings:
+        timestamp = reading["t"]
+        raw = reading["v"].get(variable)
+        if variable in reading["v"]:
+            found = True
+            if is_number(raw):
+                numeric_found = True
+        value = float(raw) if is_number(raw) else None
+        if timestamp in values_by_time:
+            previous = values_by_time[timestamp]
+            if value is None and previous is not None:
+                continue
+        values_by_time[timestamp] = value
+
+    points = [
+        {"timestamp": timestamp.isoformat(), "value": value}
+        for timestamp, value in sorted(values_by_time.items())
+    ][-limit:]
+
+    base = {
+        "variable": variable,
+        "label": variable_label(variable),
+        "group": variable_group(variable),
+        "readings": len(readings),
+    }
+    if not found:
         return {
-            "variable": variable,
+            **base,
             "numeric": False,
             "points": [],
             "gaps": 0,
@@ -175,14 +348,14 @@ def series(
         }
     if not numeric_found:
         return {
-            "variable": variable,
+            **base,
             "numeric": False,
             "points": [],
             "gaps": len(points),
             "message": "A variável selecionada não é numérica e não pode ser plotada.",
         }
     return {
-        "variable": variable,
+        **base,
         "numeric": True,
         "points": points,
         "gaps": sum(1 for point in points if point["value"] is None),

@@ -5,10 +5,56 @@ info:
 
 http:
   method: POST
-  url: https://api-novo.oimelvin.com.br/api/services/app/Equipamento/GetPainelEquipamentosV2
+  url: https://api-novo.oimelvin.com.br/api/services/app/OrdemServico/Create
   body:
     type: json
-    data: '{"maxResultCount":20,"skipCount":0,"idsSetores":["8e42b9f7-5471-48e4-172f-08df586734db"],"idsFamilias":[],"criticidades":[],"keyword":""}'
+    data: |-
+      {
+        "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "codOrdem": 0,
+        "codOrdemOffLine": "string",
+        "descricao": "string",
+        "dataSolicitacao": "2026-12-12T16:03:00.064Z",
+        "dataEmissao": "2026-12-12T16:03:00.065Z",
+        "dataProgramacaoInicio": "2026-12-12T16:03:00.065Z",
+        "dataProgramacaoFim": "2026-12-12T16:03:00.065Z",
+        "dataEncerramento": "2026-12-12T16:03:00.065Z",
+        "dataCancelada": "2026-12-12T16:03:00.065Z",
+        "justificativa": "string",
+        "orientacao": "string",
+        "homem": 2147483647,
+        "hora": 0,
+        "observacao": "string",
+        "custo": 0,
+        "situacao": "string",
+        "idTipoManutencao": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idPrioridade": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idOficina": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "condicao": 1,
+        "indFavorita": true,
+        "tenantId": 0,
+        "idOrdemServicoOrigem": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idOrdemServicoCheckListOrigem": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idCheckListOrigem": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idAlarmeAcionado": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idAlarmeConfiabilidadeAcionado": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idSolicitacao": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "codigoExterno": "string",
+        "idArquivoImportacao": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idFmp": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "idRota": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "ordemEquipamento": {
+          "idOrdemServico": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "idFilial": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "idSetor": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "idEquipamento": "1c400d0d-79c9-4476-4507-08df58674eb4"
+        },
+        "migracaoMelvinAtual": {
+          "codEmpresa": 0,
+          "pk1Entity": 0,
+          "pk2Entity": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        }
+      }
   auth:
     type: bearer
     token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjUzMjM4IiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6ImFuZHJlLmNydXpAc3Auc2VuYWkuYnIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJhbmRyZS5jcnV6QHNwLnNlbmFpLmJyIiwiQXNwTmV0LklkZW50aXR5LlNlY3VyaXR5U3RhbXAiOiJjMWYwZmZlYi01N2QwLTRjNTQtN2QxMS0zYTI1N2QxNGJmNjciLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbk1hc3RlciIsImh0dHA6Ly93d3cuYXNwbmV0Ym9pbGVycGxhdGUuY29tL2lkZW50aXR5L2NsYWltcy90ZW5hbnRJZCI6IjQzNDIiLCJNZWx2aW5fSWRSb2xlIjoiMTIyMzEiLCJzdWIiOiI1MzIzOCIsImp0aSI6IjdmOTE0ZDQ1LTdjMTEtNGYzMC04YTcxLWRmMzljYjU1NjI4NiIsImlhdCI6MTc5NzA4OTkxMywibmJmIjoxNzk3MDg5OTEzLCJleHAiOjE3OTc5NTM5MTMsImlzcyI6Ik1lbHZpbiIsImF1ZCI6Ik1lbHZpbiJ9.4z3HuhzJPFW7NGr_ahXYZfAr8ljSHJEI0td-coAc0Kc

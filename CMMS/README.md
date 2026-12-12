@@ -19,6 +19,7 @@ publicação no **Azure Web App** com **PostgreSQL** e pipeline no **Azure DevOp
 | Banco | SQLite (local) / PostgreSQL (deploy) |
 | IIoT | MQTT (`paho-mqtt`), payload não normalizado em JSON |
 | Integrações | Power BI (service principal) e servidor MCP (JSON-RPC sobre HTTP) |
+| Machine Learning | Detector `rms-z-v1` em Python puro + app edge em Go (paridade testada) |
 | Testes | pytest + pytest-django + factory_boy / Vitest + Vue Test Utils |
 | Deploy | Azure Web App (Linux), Azure DevOps Pipeline, WhiteNoise + Uvicorn |
 
@@ -45,7 +46,8 @@ CMMS/
 │   ├── main.bicep              # App Service + PostgreSQL (SKUs mínimos)
 │   ├── deploy.sh               # deploy completo macOS/Linux
 │   └── deploy.ps1              # deploy completo Windows
-├── docs/                       # API, telemetria, Power BI, MCP, screenshots
+├── docs/                       # API, telemetria, ML, Power BI, MCP, screenshots
+├── edge/                       # app edge em Go (paridade com o motor do backend)
 ├── openspec/                   # SDD (proposal, specs, design, tasks)
 ├── scripts/                    # startup, verificação de segredos, screenshots
 ├── azure-pipelines.yml
@@ -141,6 +143,25 @@ A conexão e a gravação continuam com o navegador fechado. Use uma única
 instância do worker MQTT em produção. Detalhes em
 [docs/telemetry.md](docs/telemetry.md).
 
+## Detector de anomalias (Machine Learning)
+
+Em **Dados de produção**, selecione o ativo e clique em **Machine Learning** (ou
+acesse `/ml?asset=<id>`) para treinar um detector `rms-z-v1` em 4 passos: origem dos
+dados (histórico ou JSON importado), variáveis e marcação de falhas passadas no
+gráfico, treino (limiar, falsos alarmes e ordens históricas) e implantação.
+
+- **Background no CMMS**: cada mensagem MQTT aceita é avaliada; ao confirmar N
+  leituras anômalas seguidas (padrão 3), uma ordem de prioridade alta é aberta e
+  novos episódios são anotados na ordem aberta.
+- **Edge**: baixe um `.zip` com executável Windows/macOS, configure o broker local
+  (`127.0.0.1:1883`, TCP) e acompanhe o painel em `http://127.0.0.1:8765`; o app usa
+  uma chave de API com escopo `ml:edge` e envia heartbeat e episódios ao CMMS.
+- Gráficos e treino entendem variáveis **dentro de listas** do JSON
+  (`data[].data.velX`), agrupadas por nível e com busca.
+
+Detalhes do método, da API e do pacote edge em [docs/ml.md](docs/ml.md) e
+[docs/api/ml.md](docs/api/ml.md).
+
 ## Funcionalidades
 
 - **Inventário** com unidade → departamento → linha → ativo e até 5 níveis de
@@ -153,6 +174,9 @@ instância do worker MQTT em produção. Detalhes em
   indicadores e export CSV completo.
 - **Dados de produção** com fontes IIoT, status de comunicação, JSON original,
   polling em tempo real, histórico por data e gráficos com lacunas preservadas.
+- **Detector de anomalias (ML)** treinado no CMMS, com marcação de falhas,
+  execução em background ou app edge (Windows/macOS) e abertura automática de
+  ordem de prioridade alta (com anotação em vez de duplicação).
 - **Monitoramento MQTT** com broker configurável pela interface, conexão
   WebSocket persistente no backend, tópico por ativo, sinais em tempo real e
   persistência automática das mensagens.
@@ -183,6 +207,8 @@ versionado.
 | `MQTT_*` | legado | configuração do comando `ingest_mqtt` e fallback de tópicos |
 | `POWERBI_*` | relatórios | service principal e API |
 | `TELEMETRY_INACTIVITY_MINUTES` | — | limiar padrão de inatividade |
+| `ML_EDGE_DIST_DIR` | edge | diretório dos binários do app edge (padrão `edge/dist`) |
+| `CMMS_PUBLIC_BASE_URL` | edge | URL pública no `config.json` do pacote (vazio = host da requisição) |
 
 Em produção, a ausência de `SECRET_KEY`, `ALLOWED_HOSTS` ou `DATABASE_URL`
 falha a inicialização com mensagem explícita. O health check não expõe detalhes
@@ -191,17 +217,20 @@ internos da conexão.
 ## Testes e qualidade
 
 ```bash
-# Backend (124 testes)
+# Backend (156 testes)
 cd backend
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 
-# Frontend (59 testes)
+# Frontend (67 testes)
 cd frontend
 npm run test
 npm run lint
 npm run typecheck
+
+# App edge (paridade com o motor do backend)
+cd edge && go test ./...
 
 # Segredos versionados
 python scripts/verify_no_secrets.py .
@@ -234,15 +263,20 @@ overflow horizontal; as tabelas rolam apenas dentro do próprio contêiner.
 | ![Dashboard 375](docs/screenshots/dashboard-375.png) | ![Dashboard 768](docs/screenshots/dashboard-768.png) | ![Dashboard 1440](docs/screenshots/dashboard-1440.png) |
 | [Inventário 375](docs/screenshots/inventory-375.png) | [Inventário 768](docs/screenshots/inventory-768.png) | [Inventário 1440](docs/screenshots/inventory-1440.png) |
 | [Monitoramento 375](docs/screenshots/monitoring-375.png) | [Monitoramento 768](docs/screenshots/monitoring-768.png) | [Monitoramento 1440](docs/screenshots/monitoring-1440.png) |
+| [Machine Learning 375](docs/screenshots/ml-training-375.png) | [Machine Learning 768](docs/screenshots/ml-training-768.png) | [Machine Learning 1440](docs/screenshots/ml-training-1440.png) |
 
-Tela administrativa do broker: [Broker MQTT 1440](docs/screenshots/admin-mqtt-1440.png) · [375](docs/screenshots/admin-mqtt-375.png).
+Detalhes do fluxo de ML: [variáveis e marcações](docs/screenshots/ml-variables-1440.png) ·
+[treino com limiar e score](docs/screenshots/ml-trained-1440.png) ·
+[implantação background/edge](docs/screenshots/ml-deploy-1440.png).
 
-Para regerar (Chrome instalado):
+Telas administrativas: [Broker MQTT 1440](docs/screenshots/admin-mqtt-1440.png).
+
+Para regerar (Chrome ou Edge instalado):
 
 ```bash
 cd backend && uv run python manage.py runserver 127.0.0.1:8000
 # em outro terminal, com o build feito:
-cd frontend && npm run build && node scripts/screenshots.mjs
+cd frontend && npm run build && BASE_URL=http://127.0.0.1:8000 node scripts/screenshots.mjs
 ```
 
 ## Deploy no Azure
@@ -272,6 +306,11 @@ Cada script cria o Resource Group, executa o [Bicep](infra/main.bicep), gera os
 segredos localmente, builda frontend/backend e faz o primeiro
 `az webapp deploy` dos dois serviços. Ele também imprime as variáveis que devem
 ser cadastradas na pipeline.
+
+O pacote do app edge é servido pelo backend a partir de `edge/dist`. Rode
+`edge/build.ps1` (Windows) ou `edge/build.sh` (macOS/Linux) antes do deploy para
+embutir os binários no artefato do backend — a pipeline já compila e copia
+automaticamente na etapa *Build*.
 
 O F1 tem 60 minutos de CPU/dia e **não suporta Always On**: o worker MQTT pode
 dormir quando o app fica ocioso. O script tenta automaticamente outras regiões
