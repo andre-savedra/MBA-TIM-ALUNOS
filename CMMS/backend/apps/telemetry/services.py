@@ -38,6 +38,73 @@ def is_number(value) -> bool:  # noqa: ANN001
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+MAX_READINGS_PER_MESSAGE = 5000
+
+
+def _expand(value, prefix: str) -> list[dict]:  # noqa: ANN001
+    """Achata um JSON abrindo listas de objetos em uma linha por elemento.
+
+    ``{"data": [{"timestamp": t, "data": {"velX": 1}}]}`` vira
+    ``[{"data[].timestamp": t, "data[].data.velX": 1}]``. O ``[]`` no caminho
+    indica que a variável veio de dentro de uma lista.
+    """
+
+    if isinstance(value, dict):
+        rows: list[dict] = [{}]
+        for key, child in value.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            sub = _expand(child, path)
+            rows = [{**row, **extra} for row in rows for extra in sub][:MAX_READINGS_PER_MESSAGE]
+        return rows
+    if isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+        rows = []
+        for item in value:
+            rows.extend(_expand(item, f"{prefix}[]"))
+            if len(rows) >= MAX_READINGS_PER_MESSAGE:
+                break
+        return rows[:MAX_READINGS_PER_MESSAGE]
+    return [{prefix or "value": value}]
+
+
+def _reading_timestamp(row: dict, fallback: datetime) -> datetime:
+    """Usa o carimbo de tempo da própria leitura; sem ele, o horário de recebimento."""
+
+    candidates = sorted(
+        (key for key in row if key.rsplit(".", 1)[-1].lower() == "timestamp"),
+        key=lambda key: key.count(".") + key.count("[]"),
+        reverse=True,
+    )
+    for key in candidates:
+        value = row[key]
+        if isinstance(value, str):
+            parsed = parse_datetime(value.replace("Z", "+00:00"))
+            if parsed is not None:
+                return parsed if not timezone.is_naive(parsed) else timezone.make_aware(parsed)
+    return fallback
+
+
+def expand_readings(payload, received_at: datetime) -> list[tuple[datetime, dict]]:  # noqa: ANN001
+    """Uma mensagem pode trazer várias leituras (ex.: série do MFM).
+
+    Devolve ``[(instante, variaveis_achatadas), ...]``. Payloads sem listas de
+    objetos continuam produzindo uma única leitura, com as mesmas chaves de
+    :func:`flatten_payload`.
+    """
+
+    if not isinstance(payload, dict):
+        return [(received_at, flatten_payload(payload))]
+    return [(_reading_timestamp(row, received_at), row) for row in _expand(payload, "")]
+
+
+def variable_group(name: str) -> tuple[str, str]:
+    """Separa ``data[].data.velX`` em grupo ``data[].data`` e rótulo ``velX``."""
+
+    if "." not in name:
+        return "", name
+    group, label = name.rsplit(".", 1)
+    return group, label
+
+
 def mqtt_topic_matches(pattern: str, topic: str) -> bool:
     """Suporta curingas MQTT ``+`` (um nível) e ``#`` (vários níveis)."""
 
@@ -131,15 +198,24 @@ def latest_messages(source: TelemetrySource, since=None, limit: int = 20):  # no
 def available_variables(source: TelemetrySource, start=None, end=None) -> list[dict]:  # noqa: ANN001
     qs = query_messages(source, start, end)[:500]
     stats: dict[str, dict] = {}
+    scanned = 0
     for message in qs:
         if not isinstance(message.payload, dict):
             continue
-        for key, value in flatten_payload(message.payload).items():
-            entry = stats.setdefault(key, {"name": key, "numeric": False, "count": 0})
-            entry["count"] += 1
-            if is_number(value):
-                entry["numeric"] = True
-    return sorted(stats.values(), key=lambda item: item["name"])
+        for _, row in expand_readings(message.payload, message.received_at):
+            scanned += 1
+            for key, value in row.items():
+                group, label = variable_group(key)
+                entry = stats.setdefault(
+                    key,
+                    {"name": key, "numeric": False, "count": 0, "group": group, "label": label},
+                )
+                entry["count"] += 1
+                if is_number(value):
+                    entry["numeric"] = True
+        if scanned >= 5000:
+            break
+    return sorted(stats.values(), key=lambda item: (item["group"], item["name"]))
 
 
 def series(
@@ -149,22 +225,31 @@ def series(
     end=None,
     limit: int = 2000,
 ) -> dict:  # noqa: ANN001
-    messages = list(query_messages(source, start, end).order_by("received_at")[:limit])
-    points: list[dict] = []
+    messages = list(query_messages(source, start, end).order_by("-received_at")[:limit])
+    messages.reverse()
+    by_instant: dict[datetime, float | None] = {}
     numeric_found = False
     variable_found = False
     for message in messages:
-        flattened = flatten_payload(message.payload) if isinstance(message.payload, dict) else {}
-        if variable not in flattened:
-            points.append({"timestamp": message.received_at.isoformat(), "value": None})
-            continue
-        variable_found = True
-        value = flattened[variable]
-        if is_number(value):
-            numeric_found = True
-            points.append({"timestamp": message.received_at.isoformat(), "value": value})
-        else:
-            points.append({"timestamp": message.received_at.isoformat(), "value": None})
+        rows = (
+            expand_readings(message.payload, message.received_at)
+            if isinstance(message.payload, dict)
+            else [(message.received_at, {})]
+        )
+        for instant, flattened in rows:
+            value = None
+            if variable in flattened:
+                variable_found = True
+                if is_number(flattened[variable]):
+                    numeric_found = True
+                    value = flattened[variable]
+            # A mesma leitura pode chegar em mais de uma mensagem: vale a última com valor.
+            if value is not None or instant not in by_instant:
+                by_instant[instant] = value
+    points = [
+        {"timestamp": instant.isoformat(), "value": value}
+        for instant, value in sorted(by_instant.items())
+    ][-5000:]
     if not variable_found:
         return {
             "variable": variable,

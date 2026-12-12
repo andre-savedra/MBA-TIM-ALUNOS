@@ -36,6 +36,7 @@ export function makeRouter() {
       { path: '/orders/:id', name: 'order-detail', component: stub },
       { path: '/monitoring', name: 'monitoring', component: stub },
       { path: '/production', name: 'production', component: stub },
+      { path: '/production/ml', name: 'ml', component: stub },
       { path: '/reports', name: 'reports', component: stub },
       { path: '/reports/:id', name: 'report-embed', component: stub },
       { path: '/admin/users', name: 'admin-users', component: stub },

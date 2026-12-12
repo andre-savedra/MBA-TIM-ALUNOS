@@ -320,3 +320,104 @@ export interface InventoryTreeNode {
   depth?: number
   path?: string
 }
+
+export interface VariableInfo {
+  name: string
+  numeric: boolean
+  count: number
+  group?: string
+  label?: string
+}
+
+export interface MlReading {
+  t: string
+  v: Record<string, number>
+}
+
+export interface MlVariable {
+  name: string
+  group: string
+  label: string
+  count: number
+}
+
+export interface MlDataset {
+  readings: MlReading[]
+  variables: MlVariable[]
+  count: number
+}
+
+export interface MlMetrics {
+  readings: number
+  normal_readings: number
+  marked_failures: number
+  detected_failures: number
+  recall: number | null
+  false_alarms: number
+  false_alarm_rate: number
+  threshold: number
+  threshold_basis: string
+  persistence: number
+  historical_orders: number
+  dropped_variables: Array<{ variable: string; reason: string }>
+  warning: string
+  period: { start: string; end: string } | null
+}
+
+export interface MlScore {
+  t: string
+  score: number | null
+  anomaly: boolean
+  marked: boolean
+}
+
+export interface MlModel {
+  id: string
+  name: string
+  asset: string
+  asset_name: string
+  source: string | null
+  source_topic: string | null
+  data_origin: 'historico' | 'importado'
+  variables: string[]
+  params: { method: string; threshold: number; variables: Array<{ name: string; mean: number; std: number }> }
+  metrics: MlMetrics
+  failure_marks: string[]
+  persistence: number
+  max_gap_minutes: number
+  deployment: 'none' | 'background' | 'edge'
+  deployment_display: string
+  edge_broker_url: string
+  edge_topic: string
+  edge_last_seen_at: string | null
+  edge_status: {
+    broker_connected?: boolean
+    broker_url?: string
+    topic?: string
+    messages_received?: number
+    host?: string
+  }
+  edge_online: boolean
+  last_score: number | null
+  last_status: string
+  last_reading_at: string | null
+  consecutive: number
+  readings_evaluated: number
+  orders_opened: number
+  created_at: string
+  scores?: MlScore[]
+}
+
+export interface MlEvent {
+  id: string
+  reading_at: string
+  score: number
+  threshold: number
+  contributions: Array<{ variable: string; z: number; value: number }>
+  origin: 'background' | 'edge'
+  order_id: string | null
+  order_number: number | null
+  order_status: string | null
+  order_created: boolean
+  created_at: string
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Startup do CMMS-SENAI no Azure Web App (ou localmente em modo produção).
+# Startup do CMMS-SENAI no Azure App Service (ou localmente em modo produção).
+# Um único processo serve a API (/api), o MCP (/mcp) e o frontend compilado.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,14 +16,23 @@ fi
 
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings}"
 
+# SQLite: garante a pasta do banco (ex.: sqlite:////home/data/cmms.sqlite3).
+case "${DATABASE_URL:-}" in
+  sqlite:////*) mkdir -p "$(dirname "/${DATABASE_URL#sqlite:////}")" ;;
+esac
+
 cd "$ROOT/backend"
 "$PYTHON_BIN" manage.py migrate --noinput
 "$PYTHON_BIN" manage.py collectstatic --noinput
 
-# O worker MQTT é iniciado pelo processo ASGI (apps.telemetry.apps).
-# Em produção use uma única instância/worker (ver README).
+# Primeiro acesso: cria o administrador definido nas App Settings, se ainda não existir.
+if [ -n "${DJANGO_SUPERUSER_EMAIL:-}" ] && [ -n "${DJANGO_SUPERUSER_PASSWORD:-}" ]; then
+  "$PYTHON_BIN" manage.py createsuperuser --noinput >/dev/null 2>&1 \
+    && echo "Administrador ${DJANGO_SUPERUSER_EMAIL} criado." \
+    || echo "Administrador ${DJANGO_SUPERUSER_EMAIL} já existe."
+fi
 
-# No App Service o WEBSITES_PORT é a porta que a plataforma espera.
+# O worker MQTT é iniciado pelo processo ASGI (apps.telemetry.apps): use uma instância.
 APP_PORT="${WEBSITES_PORT:-${PORT:-8000}}"
 
 exec "$PYTHON_BIN" -m uvicorn config.asgi:application \

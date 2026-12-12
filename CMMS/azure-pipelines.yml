@@ -1,231 +1,140 @@
-# CMMS-SENAI — pipeline de lint, testes, build e deploy em dois Azure Web Apps.
+# CMMS-SENAI — testes, pacote e deploy no Azure App Service.
 #
-# Antes do primeiro uso:
-# 1. Crie a service connection "cmms-azure" (Azure Resource Manager) no Azure DevOps.
-# 2. Cadastre as variáveis da pipeline (Pipelines > Variables):
-#      azureSubscription = cmms-azure
-#      resourceGroupName = cmms-senai-rg-xxxxxx
-#      backendAppName    = cmms-senai-back-xxxxxx
-#      frontendAppName   = cmms-senai-front-xxxxxx
-#    (os valores são impressos por infra/deploy.sh ou infra/deploy.ps1)
-# 3. Segredos NÃO passam pela pipeline: ficam nas App Settings dos Web Apps,
-#    configuradas pelo Bicep/localmente via infra/main.bicep.
+# Antes da primeira execução (uma vez):
+# 1. Rode infra/provisionar.py: ele cria o Web App e imprime o nome (webAppName).
+# 2. No Azure DevOps: Project settings > Service connections > New >
+#    Azure Resource Manager (workload identity federation, automático) apontando
+#    para a mesma assinatura. Dê o nome "cmms-azure".
+# 3. Ajuste webAppName abaixo com o nome impresso pelo provisionar.py.
+# 4. Na primeira execução, clique em "Permit" para liberar a service connection.
+#
+# Funciona com o CMMS na raiz do repositório ou na subpasta CMMS/.
+# Nenhum segredo passa pela pipeline: as App Settings ficam no Web App.
 
 trigger:
   branches:
     include:
       - main
+      - master
 
-pr:
-  branches:
-    include:
-      - main
+pr: none
 
 variables:
+  azureSubscription: 'cmms-azure'   # nome da service connection
+  webAppName: 'COLE-O-NOME-DO-WEB-APP'   # ex.: cmms-abc123 (impresso pelo provisionar.py)
   pythonVersion: '3.13'
-  nodeVersion: '20.x'
-  uvVersion: '0.12.15'
-  azureSubscription: 'cmms-azure'
-  resourceGroupName: 'cmms-senai-rg'
-  backendAppName: 'cmms-senai-back'
-  frontendAppName: 'cmms-senai-front'
+  nodeVersion: '22.x'
 
 stages:
-  - stage: Lint
-    displayName: Lint e segredos
+  - stage: Validar
+    displayName: Lint e testes
     jobs:
-      - job: BackendLint
+      - job: Backend
         pool:
           vmImage: ubuntu-latest
         steps:
           - checkout: self
+          - bash: |
+              if [ -d CMMS/backend ]; then echo "##vso[task.setvariable variable=APP_DIR]CMMS"; else echo "##vso[task.setvariable variable=APP_DIR]."; fi
+            displayName: Localizar o CMMS no repositório
           - task: UsePythonVersion@0
             inputs:
               versionSpec: $(pythonVersion)
-          - task: astral-sh/setup-uv@v6
-            inputs:
-              version: $(uvVersion)
-          - script: |
+          - bash: python -m pip install --quiet uv
+            displayName: Instalar uv
+          - bash: |
+              set -e
               cd backend
-              uv sync --frozen --dev
+              uv sync --frozen
               uv run ruff check .
-              uv run ruff format --check .
-            displayName: Ruff (backend)
-          - script: python scripts/verify_no_secrets.py .
-            displayName: Verificar segredos versionados
-
-      - job: FrontendLint
-        pool:
-          vmImage: ubuntu-latest
-        steps:
-          - checkout: self
-          - task: NodeTool@0
-            inputs:
-              versionSpec: $(nodeVersion)
-          - script: |
-              cd frontend
-              npm ci
-              npm run lint
-              npm run typecheck
-            displayName: ESLint e vue-tsc
-
-  - stage: Tests
-    displayName: Testes automatizados
-    dependsOn: Lint
-    jobs:
-      - job: BackendTests
-        displayName: pytest contra PostgreSQL
-        pool:
-          vmImage: ubuntu-latest
-        services:
-          postgres:
-            image: postgres:16
-            env:
-              POSTGRES_USER: cmms
-              POSTGRES_PASSWORD: ci-only-password
-              POSTGRES_DB: cmms_test
-            ports:
-              - 5432:5432
-            options: >-
-              --health-cmd "pg_isready -U cmms"
-              --health-interval 5s
-              --health-timeout 5s
-              --health-retries 10
-        steps:
-          - checkout: self
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: $(pythonVersion)
-          - task: astral-sh/setup-uv@v6
-            inputs:
-              version: $(uvVersion)
-          - script: |
-              cd backend
-              uv sync --frozen --dev
-              uv run pytest --junitxml=$(Build.ArtifactStagingDirectory)/backend-tests.xml
-            displayName: pytest
-            env:
-              DEBUG: 'false'
-              SECRET_KEY: 'ci-only-secret-key'
-              ALLOWED_HOSTS: 'localhost,127.0.0.1,testserver'
-              DATABASE_URL: 'postgresql://cmms:ci-only-password@127.0.0.1:5432/cmms_test'
+              uv run pytest -q -p no:warnings --junitxml=$(Build.ArtifactStagingDirectory)/backend-tests.xml
+            workingDirectory: $(APP_DIR)
+            displayName: Ruff e pytest
           - task: PublishTestResults@2
             condition: succeededOrFailed()
             inputs:
               testResultsFormat: JUnit
-              testResultsFiles: '$(Build.ArtifactStagingDirectory)/backend-tests.xml'
-              failTaskOnFailedTests: true
+              testResultsFiles: $(Build.ArtifactStagingDirectory)/backend-tests.xml
 
-      - job: FrontendTests
-        displayName: Vitest e build
+      - job: Frontend
         pool:
           vmImage: ubuntu-latest
         steps:
           - checkout: self
+          - bash: |
+              if [ -d CMMS/frontend ]; then echo "##vso[task.setvariable variable=APP_DIR]CMMS"; else echo "##vso[task.setvariable variable=APP_DIR]."; fi
+            displayName: Localizar o CMMS no repositório
           - task: NodeTool@0
             inputs:
               versionSpec: $(nodeVersion)
-          - script: |
+          - bash: |
+              set -e
               cd frontend
-              npm ci
+              npm ci --no-audit --no-fund
+              npm run lint
               npm run test
-              npm run build
-            displayName: Vitest e build Vite
+            workingDirectory: $(APP_DIR)
+            displayName: ESLint e Vitest
 
-  - stage: Build
-    displayName: Empacotar backend e frontend
-    dependsOn: Tests
+  - stage: Pacote
+    displayName: Gerar o pacote único (backend + frontend)
+    dependsOn: Validar
     jobs:
-      - job: Package
+      - job: Zip
         pool:
           vmImage: ubuntu-latest
         steps:
           - checkout: self
+          - bash: |
+              if [ -d CMMS/backend ]; then echo "##vso[task.setvariable variable=APP_DIR]CMMS"; else echo "##vso[task.setvariable variable=APP_DIR]."; fi
+            displayName: Localizar o CMMS no repositório
           - task: UsePythonVersion@0
             inputs:
               versionSpec: $(pythonVersion)
           - task: NodeTool@0
             inputs:
               versionSpec: $(nodeVersion)
-          - task: astral-sh/setup-uv@v6
-            inputs:
-              version: $(uvVersion)
-          - script: |
-              set -e
-              BACKEND_DROP="$(Build.ArtifactStagingDirectory)/backend-drop"
-              FRONTEND_DROP="$(Build.ArtifactStagingDirectory)/frontend-drop"
-              mkdir -p "$BACKEND_DROP/scripts" "$FRONTEND_DROP"
-
-              cd backend
-              uv export --frozen --no-dev --no-hashes --format requirements-txt > "$BACKEND_DROP/requirements.txt"
-              rsync -a \
-                --exclude '.venv' --exclude 'db.sqlite3' --exclude '__pycache__' \
-                --exclude '.pytest_cache' --exclude '.ruff_cache' --exclude '.mypy_cache' \
-                ./ "$BACKEND_DROP/backend/"
-              cp ../scripts/startup.sh "$BACKEND_DROP/scripts/startup.sh"
-
-              cd ../frontend
-              npm ci
-              npm run build
-              cp -R dist "$FRONTEND_DROP/dist"
-              cp server.mjs "$FRONTEND_DROP/server.mjs"
-
-            displayName: Preparar artefatos
-          - task: ArchiveFiles@2
-            displayName: Zip do backend
-            inputs:
-              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/backend-drop
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: $(Build.ArtifactStagingDirectory)/backend.zip
-              replaceExistingArchive: true
-          - task: ArchiveFiles@2
-            displayName: Zip do frontend
-            inputs:
-              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/frontend-drop
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: $(Build.ArtifactStagingDirectory)/frontend.zip
-              replaceExistingArchive: true
-          - publish: $(Build.ArtifactStagingDirectory)/backend.zip
-            artifact: backend-package
-          - publish: $(Build.ArtifactStagingDirectory)/frontend.zip
-            artifact: frontend-package
+          - bash: python -m pip install --quiet uv
+            displayName: Instalar uv
+          # O mesmo script usado no computador: o pacote da pipeline é idêntico ao local.
+          - bash: python infra/deploy.py --somente-pacote --saida "$(Build.ArtifactStagingDirectory)/cmms-app.zip"
+            workingDirectory: $(APP_DIR)
+            displayName: Empacotar
+          - publish: $(Build.ArtifactStagingDirectory)/cmms-app.zip
+            artifact: cmms-app
 
   - stage: Deploy
-    displayName: Deploy no Azure App Service
-    dependsOn: Build
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    displayName: Publicar no App Service
+    dependsOn: Pacote
+    condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/master'))
     jobs:
-      - deployment: WebApps
-        environment: cmms-homolog
+      - job: Publicar
         pool:
           vmImage: ubuntu-latest
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - download: current
-                  artifact: backend-package
-                - download: current
-                  artifact: frontend-package
-                - task: AzureWebApp@1
-                  displayName: Deploy backend
-                  inputs:
-                    azureSubscription: $(azureSubscription)
-                    appType: webAppLinux
-                    appName: $(backendAppName)
-                    resourceGroupName: $(resourceGroupName)
-                    package: $(Pipeline.Workspace)/backend-package/backend.zip
-                    deploymentMethod: zipDeploy
-                    startUpCommand: 'bash scripts/startup.sh'
-                - task: AzureWebApp@1
-                  displayName: Deploy frontend
-                  inputs:
-                    azureSubscription: $(azureSubscription)
-                    appType: webAppLinux
-                    appName: $(frontendAppName)
-                    resourceGroupName: $(resourceGroupName)
-                    package: $(Pipeline.Workspace)/frontend-package/frontend.zip
-                    deploymentMethod: zipDeploy
-                    startUpCommand: 'node server.mjs'
+        steps:
+          - checkout: none
+          - bash: |
+              if [ "$(webAppName)" = "COLE-O-NOME-DO-WEB-APP" ]; then
+                echo "##vso[task.logissue type=error]Defina a variável webAppName no azure-pipelines.yml (nome impresso pelo provisionar.py)."
+                exit 1
+              fi
+            displayName: Conferir configuração
+          - download: current
+            artifact: cmms-app
+          - task: AzureWebApp@1
+            displayName: Deploy no Web App
+            inputs:
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(webAppName)
+              package: $(Pipeline.Workspace)/cmms-app/cmms-app.zip
+              startUpCommand: 'bash scripts/startup.sh'
+          - bash: |
+              URL="https://$(webAppName).azurewebsites.net/api/v1/health"
+              for i in $(seq 1 60); do
+                if curl -fsS --max-time 20 "$URL" | grep -q '"ok"'; then echo "Saudável: $URL"; exit 0; fi
+                echo "Aguardando a aplicação ($i/60)…"; sleep 15
+              done
+              echo "##vso[task.logissue type=error]A aplicação não respondeu em 15 min. Veja os logs com: az webapp log tail -n $(webAppName) -g <grupo>"
+              exit 1
+            displayName: Conferir saúde

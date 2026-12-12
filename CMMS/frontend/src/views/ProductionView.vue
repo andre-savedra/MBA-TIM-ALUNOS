@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Chart from 'primevue/chart'
 import {
@@ -33,7 +34,9 @@ import type {
   TelemetryGrouped,
   TelemetryMessage,
   TelemetrySource,
+  VariableInfo,
 } from '@/api/types'
+import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 
 ChartJS.register(
@@ -47,6 +50,8 @@ ChartJS.register(
 )
 
 const notifications = useNotificationsStore()
+const auth = useAuthStore()
+const router = useRouter()
 
 const grouped = ref<TelemetryGrouped | null>(null)
 const loading = ref(true)
@@ -67,7 +72,7 @@ const historyEnd = ref('')
 const historyPage = ref(1)
 const historyError = ref('')
 
-const variables = ref<Array<{ name: string; numeric: boolean; count: number }>>([])
+const variables = ref<VariableInfo[]>([])
 const selectedVariable = ref('')
 const series = ref<SeriesResponse | null>(null)
 const seriesLoading = ref(false)
@@ -110,6 +115,31 @@ const chartData = computed(() => {
     ],
   }
 })
+
+function groupTitle(group: string): string {
+  if (!group) return 'Raiz da mensagem'
+  return group.split('.').join(' › ').replace(/\[\]/g, '[ ]')
+}
+
+// Variáveis organizadas por nível do JSON: as de dentro de "data[] › data" ficam juntas.
+const variableGroups = computed(() => {
+  const groups = new Map<string, Array<{ name: string; label: string }>>()
+  const ordered = [...variables.value].sort((a, b) => Number(b.numeric) - Number(a.numeric))
+  for (const item of ordered) {
+    const group = item.group ?? (item.name.includes('.') ? item.name.slice(0, item.name.lastIndexOf('.')) : '')
+    const label = item.label ?? item.name.slice(item.name.lastIndexOf('.') + 1)
+    const list = groups.get(group) ?? []
+    list.push({ name: item.name, label: item.numeric ? label : `${label} (texto)` })
+    groups.set(group, list)
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => b.length - a.length)
+    .map(([group, items]) => ({ label: groupTitle(group), items }))
+})
+
+function openMachineLearning(): void {
+  void router.push({ name: 'ml', query: selected.value ? { source: selected.value.id } : {} })
+}
 
 const chartOptions = {
   responsive: true,
@@ -303,6 +333,13 @@ onBeforeUnmount(stopPolling)
       subtitle="Ativos conectados via IIoT, leitura em tempo real e histórico bruto em JSON."
     >
       <template #actions>
+        <Button
+          v-if="auth.can('telemetry.view')"
+          label="Machine Learning"
+          icon="pi pi-sparkles"
+          data-test="open-ml"
+          @click="openMachineLearning"
+        />
         <Button label="Atualizar fontes" icon="pi pi-refresh" outlined @click="loadSources" />
       </template>
     </PageHeader>
@@ -507,13 +544,18 @@ onBeforeUnmount(stopPolling)
                 <Select
                   id="variable"
                   v-model="selectedVariable"
-                  :options="variables"
-                  option-label="name"
+                  :options="variableGroups"
+                  option-group-label="label"
+                  option-group-children="items"
+                  option-label="label"
                   option-value="name"
                   placeholder="Selecione"
+                  filter
+                  filter-placeholder="Buscar variável"
                   data-test="variable-select"
                   @change="onVariableChange"
                 />
+                <small v-if="selectedVariable" class="hint muted">{{ selectedVariable }}</small>
               </div>
               <div v-if="variables.length === 0" class="mt-4">
                 <EmptyState message="Nenhuma variável identificada no período." />
@@ -526,7 +568,7 @@ onBeforeUnmount(stopPolling)
                 {{ series.message || 'A variável selecionada não é numérica.' }}
               </div>
               <div v-else-if="series && series.points.length" style="height: 320px" class="mt-2">
-                <Chart type="line" :data="chartData" :options="chartOptions" />
+                <Chart type="line" :data="chartData" :options="chartOptions" style="height: 100%" />
                 <p class="hint muted" style="margin: 6px 0 0">
                   {{ series.gaps }} ponto(s) sem leitura (lacunas preservadas, sem interpolação).
                 </p>
