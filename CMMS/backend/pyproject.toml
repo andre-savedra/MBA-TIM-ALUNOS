@@ -35,7 +35,8 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = ["migrations"]
+# extend-exclude mantém as exclusões padrão (.venv etc.); "exclude" as substituiria.
+extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

@@ -48,6 +48,7 @@ const PALETTE = ['#0f766e', '#2563eb', '#9333ea', '#ea580c', '#0891b2', '#65a30d
 
 // ------------------------------------------------------------------ fontes
 const sources = ref<TelemetrySource[]>([])
+const sourcesLoaded = ref(false)
 const sourceId = ref<string>('')
 const source = computed(() => sources.value.find((item) => item.id === sourceId.value) ?? null)
 
@@ -296,6 +297,8 @@ async function loadSources(): Promise<void> {
       : (sources.value[0]?.id ?? '')
   } catch (error) {
     notifications.error('Falha ao carregar os ativos', apiErrorMessage(error))
+  } finally {
+    sourcesLoaded.value = true
   }
 }
 
@@ -523,6 +526,11 @@ onBeforeUnmount(stopStatusPolling)
       </template>
     </PageHeader>
 
+    <div v-if="sourcesLoaded && !sources.length" class="alert warning" data-test="no-sources">
+      Nenhum ativo com conexão MQTT cadastrada. O modelo pertence a um ativo: cadastre um ativo
+      e a conexão MQTT dele antes de treinar (o JSON importado é só o dado de treino).
+    </div>
+
     <div v-if="!canManage" class="alert info">
       Seu perfil pode consultar os modelos, mas treinar e implantar exigem o perfil analista ou
       administrador.
@@ -678,7 +686,7 @@ onBeforeUnmount(stopStatusPolling)
           label="Treinar modelo"
           icon="pi pi-sparkles"
           :loading="training"
-          :disabled="!canManage || !selectedVars.length"
+          :disabled="!canManage || !selectedVars.length || !source"
           data-test="train"
           @click="train"
         />

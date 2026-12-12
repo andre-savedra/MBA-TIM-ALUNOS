@@ -203,3 +203,23 @@ describe('Machine Learning', () => {
     expect(wrapper.find('[data-test="train"]').attributes('disabled')).toBeDefined()
   })
 })
+
+describe('Machine Learning sem ativos conectados', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    mocks.fetchSourcesGrouped.mockResolvedValue({
+      connected: [],
+      disconnected: [],
+      assets_without_source: [],
+      counts: { connected: 0, disconnected: 0, without_source: 0 },
+    })
+    mocks.listModels.mockResolvedValue([])
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('explica que é preciso um ativo com MQTT antes de treinar', async () => {
+    const { wrapper } = await mountView(MlView, { stubs: { Chart: ChartStub, Select: SelectStub } })
+    await settle()
+    expect(wrapper.find('[data-test="no-sources"]').text()).toContain('Nenhum ativo com conexão MQTT')
+  })
+})

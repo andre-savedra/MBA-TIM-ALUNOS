@@ -5,8 +5,11 @@ ordens de manutenção com ciclo de vida auditável, dashboards com filtros e
 export CSV, telemetria IIoT em JSON bruto, relatórios Power BI, chaves de API e
 servidor MCP para assistentes de IA.
 
-Aplicação web responsiva, executada localmente com SQLite e preparada para
-publicação no **Azure Web App** com **PostgreSQL** e pipeline no **Azure DevOps**.
+Inclui um detector de anomalias treinável na própria aplicação, que roda em
+background no CMMS ou como app edge (Windows/Mac) e abre ordens automaticamente.
+
+Aplicação web responsiva, executada localmente com SQLite e publicada num único
+**Azure App Service** (SQLite em disco persistente), com pipeline no **Azure DevOps**.
 
 ![Dashboard em 1440 px](docs/screenshots/dashboard-1440.png)
 
@@ -16,7 +19,7 @@ publicação no **Azure Web App** com **PostgreSQL** e pipeline no **Azure DevOp
 | --- | --- |
 | Backend | Python 3.13, Django 5.2, Django REST Framework, djoser, SimpleJWT, `uv` |
 | Frontend | Vue 3 + TypeScript + Vite, Pinia, Vue Router, PrimeVue, Chart.js, `powerbi-client` |
-| Banco | SQLite (local) / PostgreSQL (deploy) |
+| Banco | SQLite (local e Azure); PostgreSQL opcional via `DATABASE_URL` |
 | IIoT | MQTT (`paho-mqtt`), payload não normalizado em JSON |
 | Integrações | Power BI (service principal) e servidor MCP (JSON-RPC sobre HTTP) |
 | Testes | pytest + pytest-django + factory_boy / Vitest + Vue Test Utils |
@@ -35,16 +38,17 @@ CMMS/
 │   │   ├── maintenance/        # ordens, histórico, dashboard, CSV
 │   │   ├── telemetry/          # fontes IIoT, ingestão MQTT, séries
 │   │   └── integrations/       # Power BI, configuração MCP, auditoria
-│   ├── tests/                  # 124 testes pytest
+│   ├── tests/                  # 133 testes pytest
 │   └── pyproject.toml / uv.lock
 ├── frontend/
 │   ├── src/{api,components,layouts,router,stores,views}
-│   ├── server.mjs              # servidor estático + proxy /api e /mcp (Azure)
-│   └── tests/                  # 59 testes Vitest
+│   ├── server.mjs              # servidor estático opcional (não usado no deploy)
+│   └── tests/                  # 65 testes Vitest
+├── edge/                       # app edge do detector (Go, sem dependências)
 ├── infra/
-│   ├── main.bicep              # App Service + PostgreSQL (SKUs mínimos)
-│   ├── deploy.sh               # deploy completo macOS/Linux
-│   └── deploy.ps1              # deploy completo Windows
+│   ├── provisionar.py          # cria o App Service e faz o 1º deploy (Mac/Windows)
+│   ├── deploy.py               # publica uma nova versão
+│   └── azure_comum.py          # funções compartilhadas
 ├── docs/                       # API, telemetria, Power BI, MCP, screenshots
 ├── openspec/                   # SDD (proposal, specs, design, tasks)
 ├── scripts/                    # startup, verificação de segredos, screenshots
@@ -173,8 +177,9 @@ versionado.
 | `SECRET_KEY` | produção | assinatura do Django |
 | `DEBUG` | — | `true` local; `false` produção |
 | `ALLOWED_HOSTS` | produção | hosts permitidos (CSV) |
-| `DATABASE_URL` | produção | PostgreSQL; vazio local = SQLite |
+| `DATABASE_URL` | produção | `sqlite:////home/data/cmms.sqlite3` (Azure) ou `postgresql://…`; vazio local = SQLite |
 | `CORS_ALLOWED_ORIGINS` | dev | origem do Vite |
+| `CORS_ALLOW_ALL_ORIGINS` | — | `true` libera qualquer origem (usado na Azure) |
 | `CSRF_TRUSTED_ORIGINS` | produção | domínio do Web App |
 | `DASHBOARD_DUE_SOON_DAYS` | — | limiar de “vencendo” (padrão 5) |
 | `CSV_EXPORT_MAX_ROWS` | — | teto do export (padrão 50.000) |
@@ -197,7 +202,7 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 
-# Frontend (59 testes)
+# Frontend (65 testes)
 cd frontend
 npm run test
 npm run lint
@@ -207,8 +212,8 @@ npm run typecheck
 python scripts/verify_no_secrets.py .
 ```
 
-A pipeline executa lint, testes do backend **contra PostgreSQL**, testes e build
-do frontend, build do artefato e deploy apenas em `main`. Falha em qualquer teste
+A pipeline executa lint e testes do backend e do frontend, gera o pacote único e
+publica apenas em `main`. Falha em qualquer teste
 bloqueia a publicação.
 
 ## Documentação
@@ -247,106 +252,23 @@ cd frontend && npm run build && node scripts/screenshots.mjs
 
 ## Deploy no Azure
 
-O deploy simplificado usa **dois Azure Web Apps Linux** (backend e frontend) em
-um **App Service Plan F1 gratuito compartilhado** e um **PostgreSQL Flexible
-Server B1ms**. As senhas ficam nas **App Settings** dos Web Apps, sem Key Vault.
-O F1 é o padrão para funcionar em assinaturas sem cota B1; para Always On (worker
-MQTT contínuo) use `APP_SKU=B1` depois de liberar a cota.
+Um único **Web App Linux** serve a API, o MCP e o frontend compilado na mesma
+origem: não há CORS a configurar. O banco é **SQLite em `/home/data`**, disco
+persistente do App Service. Configuração permissiva (`ALLOWED_HOSTS=*`, CORS
+liberado), adequada ao uso educacional.
 
-### Primeiro deploy — um comando
-
-macOS/Linux:
+Com o Azure CLI logado (`az login`), na pasta `CMMS`:
 
 ```bash
-chmod +x infra/deploy.sh
-./infra/deploy.sh
+python3 infra/provisionar.py      # macOS/Linux
+py infra\provisionar.py           # Windows
 ```
 
-Windows:
+O script tenta regiões e planos em sequência (`B1`, depois `F1` grátis) até um
+funcionar, com tempo limite em cada chamada, e no fim imprime a URL, o login do
+administrador e o nome do Web App. Para publicar alterações depois:
+`python3 infra/deploy.py`. Detalhes e a pipeline: [infra/README.md](infra/README.md).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\infra\deploy.ps1
-```
-
-Cada script cria o Resource Group, executa o [Bicep](infra/main.bicep), gera os
-segredos localmente, builda frontend/backend e faz o primeiro
-`az webapp deploy` dos dois serviços. Ele também imprime as variáveis que devem
-ser cadastradas na pipeline.
-
-O F1 tem 60 minutos de CPU/dia e **não suporta Always On**: o worker MQTT pode
-dormir quando o app fica ocioso. O script tenta automaticamente outras regiões
-(`eastus2`, `centralus`, `westus2`, `eastus`) quando a região inicial está sem
-cota. Se todas estiverem com cota 0, solicite cota B1/F1 no portal
-(`Quotas > App Service`) e rode:
-
-```bash
-APP_SKU=B1 ./infra/deploy.sh
-```
-
-O frontend é servido com `frontend/server.mjs`, que faz proxy de `/api` e
-`/mcp` para o backend. Isso mantém o cookie de refresh same-origin e evita CORS
-entre os dois domínios `azurewebsites.net`.
-
-### Pipeline do Azure DevOps
-
-Importe [`azure-pipelines.yml`](azure-pipelines.yml) e cadastre as variáveis
-`azureSubscription`, `resourceGroupName`, `backendAppName` e
-`frontendAppName` (impressas pelo script). A pipeline roda lint, testes com
-PostgreSQL, build dos dois artefatos e deploy em `main`; **não trafega
-segredos**, pois as App Settings já foram criadas no Bicep.
-
-Detalhes, comandos Bicep manuais, deploy manual via **Kudu SCM**, SKUs e
-diagnóstico: [infra/README.md](infra/README.md#deploy-manual-via-kudu-scm).
-
-### Broker MQTT e ingestão em produção
-
-Configure o broker em **Administração > Broker MQTT**: URL WebSocket, usuário,
-senha e tópicos. A conexão é mantida pelo backend, grava as mensagens no banco e
-independe do navegador. A senha é criptografada e nunca volta pela API.
-
-Rode em **uma única instância/worker** (`WEBSITE_INSTANCE_COUNT=1`,
-`UVICORN_WORKERS=1` ou WebJob dedicado). Com escala horizontal cada instância
-receberia as mesmas mensagens e duplicaria a telemetria. Para um processo
-dedicado, use `python manage.py mqtt_worker` e desligue o worker do processo web
-com `MQTT_WORKER_ENABLED=false`. Detalhes em
-[docs/telemetry.md](docs/telemetry.md).
-
-### Migrações e rollback
-
-- **Migrações aditivas**: não remova/renomeie colunas na mesma release. Faça
-  expandir → migrar dados → contrair em releases futuras.
-- **Rollback**: redeploy do artefato anterior pelo pipeline (ou troca de slot,
-  quando disponível). Como as migrações são compatíveis com a versão anterior,
-  o código antigo continua funcionando após o rollback.
-- O deploy de homologação deve ser validado com o smoke test local descrito
-  abaixo antes da promoção.
-
-## Smoke test / verificação ponta a ponta
-
-Com backend e frontend no ar e `seed_demo` executado:
-
-```bash
-cd backend
-BASE_URL=http://127.0.0.1:8000 \
-ADMIN_EMAIL=admin@cmms.local \
-ADMIN_PASSWORD=Admin@12345 \
-uv run python ../scripts/smoke_test.py
-```
-
-O script percorre login, criação de unidade/departamento/linha/ativo, abertura e
-encerramento de ordem, dashboard filtrado, export CSV, cadastro de fonte de
-telemetria, criação de usuário de serviço + chave de API, habilitação do MCP e
-chamada `list_assets`. Power BI real depende de credenciais do tenant.
-
-## Segurança
-
-- Nenhum segredo no repositório; verificação automatizada no CI.
-- Senhas apenas com hash; respostas nunca devolvem senha/token de terceiros.
-- JWT de acesso em memória; refresh em cookie `httpOnly`/`Secure`/`SameSite=Strict`
-  com rotação e lista de bloqueio de `jti`.
-- Chaves de API armazenadas como SHA-256, valor exibido uma única vez,
-  comparação em tempo constante e revogação imediata.
-- Permissões validadas no servidor em toda requisição.
 - Power BI com credenciais somente no backend.
 - MCP com usuário dedicado, toggle do ADMIN e auditoria sem credenciais.
 
@@ -354,7 +276,6 @@ chamada `list_assets`. Power BI real depende de credenciais do tenant.
 
 O que depende de infraestrutura externa não foi executado neste ambiente:
 
-- `migrate` contra um PostgreSQL real (o pipeline executa; localmente só SQLite).
 - geração real de embed token do Power BI (exige tenant/service principal);
 - execução da pipeline e deploy em homologação no Azure DevOps/Azure;
 - ingestão real de dados da planta: a conexão WebSocket e a autenticação foram

@@ -58,11 +58,17 @@ CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:5173")
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL:
-    if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://", "sqlite://")):
         raise ImproperlyConfigured(
-            "Em produção DATABASE_URL deve apontar para PostgreSQL (postgresql://...)."
+            "Em produção DATABASE_URL deve ser PostgreSQL (postgresql://) ou SQLite (sqlite:///)."
         )
-    DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)}
+    if DATABASE_URL.startswith("sqlite://"):
+        # SQLite no disco persistente do App Service (/home): uso educacional, uma instância.
+        # O timeout evita "database is locked" entre o worker MQTT e as requisições.
+        DATABASES = {"default": dj_database_url.parse(DATABASE_URL)}
+        DATABASES["default"]["OPTIONS"] = {"timeout": 30}
+    else:
+        DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)}
 else:
     if not DEBUG:
         raise ImproperlyConfigured("Variável de ambiente obrigatória ausente: DATABASE_URL")
@@ -201,6 +207,8 @@ DJOSER = {
 }
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
+# Ambiente educacional: CORS_ALLOW_ALL_ORIGINS=true libera qualquer origem.
+CORS_ALLOW_ALL_ORIGINS = env_bool("CORS_ALLOW_ALL_ORIGINS", False)
 CORS_ALLOW_CREDENTIALS = True
 
 DECIMAL_SEPARATOR = "."
