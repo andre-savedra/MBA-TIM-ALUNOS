@@ -1,50 +1,70 @@
-# App accounts — identidade, perfis e autorização
+# Identidade e acesso
 
-## Perfis
+## Modelo
 
-| Perfil | Uso |
-| --- | --- |
-| `admin` | acesso irrestrito, administração de usuários, chaves e integrações |
-| `analista_manutencao` | visão gerencial, abre/aprova/atribui/encerra/cancela ordens, gerencia inventário e telemetria |
-| `manutencao` | executa ordens, assume para si e inicia/encerra as suas |
-| `operador` | consulta ordens e abre solicitações |
-
-A matriz fica em `apps/accounts/permissions.py` (`CAPABILITIES`) e é a **fonte única**: a API
-usa `CapabilityPermission` e o frontend recebe a lista de capacidades em `/auth/me/`.
-
-## Capacidades
-
-| Capacidade | admin | analista | manutenção | operador |
-| --- | --- | --- | --- | --- |
-| `inventory.view` | ✓ | ✓ | ✓ | ✓ |
-| `inventory.manage` | ✓ | ✓ | — | — |
-| `orders.view` / `orders.create` | ✓ | ✓ | ✓ | ✓ |
-| `orders.progress` | ✓ | ✓ | ✓ | — |
-| `orders.assign` / `close` / `cancel` / `reopen` | ✓ | ✓ | — | — |
-| `dashboard.view` / `export` | ✓ | ✓ | ✓ | ✓ |
-| `telemetry.view` | ✓ | ✓ | ✓ | ✓ |
-| `telemetry.manage` | ✓ | ✓ | — | — |
-| `powerbi.view` | ✓ | ✓ | ✓ | — |
-| `powerbi.manage` | ✓ | — | — | — |
-| `admin.users` / `admin.apikeys` / `admin.mcp` | ✓ | — | — | — |
+- `User` usa **e-mail como `USERNAME_FIELD`** (sem `username`).
+- `role` é exatamente um de `admin`, `manutencao`, `operador`,
+  `analista_manutencao`; vazio significa “sem perfil” e resulta em `403`.
+- Senhas usam o hasher do Django + validadores (`MinimumLengthValidator` 8,
+  similaridade, senhas comuns e numéricas).
+- `BlockedRefreshToken` é a lista de bloqueio de `jti` (logout e rotação).
+- `User.tokens_invalidated_at` invalida todos os refresh emitidos antes de uma
+  desativação/redefinição de senha.
 
 ## Autenticação
 
-- `POST /api/v1/auth/login/` → `access` (15 min, em memória) e cookie `cmms_refresh` (7 dias,
-  `httpOnly`, `SameSite=Strict`).
-- `POST /api/v1/auth/refresh/` → rotaciona o refresh e bloqueia o `jti` anterior.
-- `POST /api/v1/auth/logout/` → grava o `jti` em `BlockedRefreshToken` e apaga o cookie.
-- `GET/PATCH /api/v1/auth/me/` → perfil e capacidades; nome editável pelo próprio usuário.
-- Usuário desativado não renova e não autentica; ordens abertas dele ficam sem responsável.
+| Fluxo | Endpoint | Observação |
+| --- | --- | --- |
+| Login | `POST /api/v1/auth/jwt/create/` | access 15 min, refresh 7 dias; refresh também em cookie `httpOnly`/`SameSite=Strict` |
+| Refresh | `POST /api/v1/auth/jwt/refresh/` | rotaciona e bloqueia o refresh anterior |
+| Logout | `POST /api/v1/auth/jwt/logout/` | grava `jti` bloqueado e limpa cookie |
+| Usuário atual | `GET /api/v1/accounts/me/` | perfil + permissões efetivas |
+| Alterar senha | `POST /api/v1/accounts/change-password/` | invalida sessões |
+
+Credenciais inválidas → `401` sem revelar se o e-mail existe.
+
+## Matriz de permissões
+
+| Capacidade | admin | analista_manutencao | manutencao | operador |
+| --- | :-: | :-: | :-: | :-: |
+| `inventory.view` | ✓ | ✓ | ✓ | ✓ |
+| `inventory.manage` | ✓ | ✓ | — | — |
+| `orders.view` | ✓ | ✓ | ✓ | ✓ |
+| `orders.create` | ✓ | ✓ | — | ✓ |
+| `orders.transition` | ✓ | ✓ | ✓ | — |
+| `orders.manage` (aprovar/editar) | ✓ | ✓ | — | — |
+| `orders.assign` | ✓ | ✓ | — | — |
+| `orders.close` | ✓ | ✓ | ✓ | — |
+| `orders.reopen` | ✓ | ✓ | — | — |
+| `orders.cancel` | ✓ | ✓ | — | — |
+| `dashboard.view` | ✓ | ✓ | ✓ | ✓ |
+| `telemetry.view` | ✓ | ✓ | ✓ | ✓ |
+| `telemetry.manage` | ✓ | ✓ | — | — |
+| `reports.view` | ✓ | ✓ | ✓ | ✓ |
+| `admin.users` | ✓ | — | — | — |
+| `admin.apikeys` | ✓ | — | — | — |
+| `admin.integrations` | ✓ | — | — | — |
+
+A matriz fica em `apps/accounts/permissions.py` e é consultada no backend em
+cada requisição (nunca apenas no frontend).
 
 ## Administração de usuários
 
-`/api/v1/users/` (somente `admin`): CRUD, `set-password`, `activate` e desativação via
-`DELETE`. E-mails são normalizados para minúsculas e únicos; senhas passam pelos validadores do
-Django. A rota `/api/v1/users/assignable/` (analista/admin) lista apenas usuários de manutenção
-ativos, para a atribuição de ordens.
+`/api/v1/accounts/users/` (somente admin; `IsAdmin`):
+
+- listar/criar/editar (e-mail único, perfil obrigatório na criação);
+- `POST {id}/deactivate/` — nega acesso imediatamente, invalida refresh e
+  registra evento nas ordens abertas do usuário (“sem responsável ativo”);
+- `DELETE {id}/` — mesma desativação lógica (histórico preservado);
+- `POST {id}/reset-password/` — valida política e invalida sessões;
+- `/api/v1/accounts/directory/` — lista enxuta de responsáveis elegíveis para
+  `admin`/`analista_manutencao` (usada no seletor de atribuição).
+
+Respostas nunca incluem senha, hash, token ou `tokens_invalidated_at`.
 
 ## Testes
 
-`apps/accounts/tests/`: `test_auth.py`, `test_users.py` e `test_permissions.py` cobrem login,
-refresh, logout, desativação, administração e a matriz de permissões.
+`backend/tests/test_accounts.py` cobre login, credenciais inválidas, 401 sem
+token, refresh/rotação, logout, desativação, redefinição de senha, 403 por
+perfil, cadastro público bloqueado, ausência de dados sensíveis e diretório de
+responsáveis.

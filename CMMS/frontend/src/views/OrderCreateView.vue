@@ -1,34 +1,30 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
 import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
-import { useToast } from 'primevue/usetoast'
 
-import { errorMessage } from '@/api/client'
-import { searchAssets } from '@/api/inventory'
+import AutocompleteInput from '@/components/AutocompleteInput.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import { autocompleteAssets } from '@/api/inventory'
 import { createOrder } from '@/api/orders'
-import AutocompleteField, { type AutocompleteOption } from '@/components/AutocompleteField.vue'
+import { apiErrorMessage } from '@/api/http'
+import type { AutocompleteItem } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationsStore } from '@/stores/notifications'
 
 const router = useRouter()
-const toast = useToast()
 const auth = useAuthStore()
+const notifications = useNotificationsStore()
 
-const form = reactive({
-  asset: null as string | null,
-  title: '',
-  description: '',
-  priority: 'media',
-  due_date: '',
-})
-
-const errors = reactive<Record<string, string>>({})
-const submitting = ref(false)
-const submitError = ref('')
+const asset = ref<AutocompleteItem | null>(null)
+const description = ref('')
+const priority = ref('media')
+const dueDate = ref('')
+const openImmediately = ref(false)
+const saving = ref(false)
+const errors = ref<Record<string, string>>({})
 
 const priorityOptions = [
   { label: 'Baixa', value: 'baixa' },
@@ -37,119 +33,112 @@ const priorityOptions = [
   { label: 'Crítica', value: 'critica' },
 ]
 
-async function fetchAssetOptions(term: string): Promise<AutocompleteOption[]> {
-  const results = await searchAssets(term)
-  return results.map((asset) => ({ id: asset.id, label: asset.label, hint: asset.path_names }))
-}
+const canOpenDirectly = computed(() => auth.can('orders.manage'))
 
 function validate(): boolean {
-  Object.keys(errors).forEach((key) => delete errors[key])
-  if (!form.asset) errors.asset = 'Selecione o ativo que precisa de manutenção.'
-  if (!form.title.trim()) errors.title = 'Informe o assunto da solicitação.'
-  if (!form.description.trim()) errors.description = 'Descreva o problema observado.'
-  return Object.keys(errors).length === 0
+  const next: Record<string, string> = {}
+  if (!asset.value) next.asset = 'Selecione o ativo afetado.'
+  if (!description.value.trim()) next.description = 'Descreva o problema observado.'
+  if (openImmediately.value && !dueDate.value) next.dueDate = 'Informe o prazo da ordem.'
+  errors.value = next
+  return Object.keys(next).length === 0
 }
 
-async function submit() {
-  submitError.value = ''
-  if (!validate()) return
-
-  submitting.value = true
+async function submit(): Promise<void> {
+  if (!validate() || !asset.value) return
+  saving.value = true
   try {
     const order = await createOrder({
-      asset: form.asset as string,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      priority: form.priority,
-      due_date: form.due_date || null,
+      asset: asset.value.id,
+      description: description.value.trim(),
+      priority: priority.value,
+      due_date: dueDate.value || null,
+      status: openImmediately.value ? 'aberta' : 'solicitada',
     })
-    toast.add({
-      severity: 'success',
-      summary: 'Solicitação criada',
-      detail: `Ordem ${order.number} registrada com sucesso.`,
-      life: 3000,
-    })
-    void router.push({ name: 'order-detail', params: { id: order.id } })
+    notifications.success(
+      openImmediately.value ? 'Ordem aberta' : 'Solicitação registrada',
+      `OM-${order.number} criada com sucesso.`,
+    )
+    await router.push({ name: 'order-detail', params: { id: order.id } })
   } catch (error) {
-    submitError.value = errorMessage(error, 'Não foi possível criar a solicitação.')
+    notifications.error('Não foi possível criar', apiErrorMessage(error))
   } finally {
-    submitting.value = false
+    saving.value = false
   }
 }
 </script>
 
 <template>
-  <div class="stack">
-    <div class="page-header">
-      <div>
-        <h1>Nova solicitação de manutenção</h1>
-        <p>Descreva o problema; o analista avalia e abre a ordem com prazo.</p>
-      </div>
-      <RouterLink :to="{ name: 'dashboard' }">
-        <Button label="Voltar" icon="pi pi-arrow-left" text severity="secondary" />
-      </RouterLink>
-    </div>
+  <div>
+    <PageHeader
+      title="Nova solicitação de manutenção"
+      subtitle="Descreva o problema e o ativo afetado. A equipe de manutenção dará seguimento."
+    >
+      <template #actions>
+        <Button label="Voltar" icon="pi pi-arrow-left" text @click="router.back()" />
+      </template>
+    </PageHeader>
 
-    <Message v-if="submitError" severity="error" :closable="false">{{ submitError }}</Message>
-
-    <form class="card stack" @submit.prevent="submit">
-      <div class="field">
-        <label for="asset">Ativo</label>
-        <AutocompleteField
-          input-id="asset"
-          :model-value="form.asset"
-          :search="fetchAssetOptions"
-          placeholder="Buscar ativo por nome ou patrimônio"
-          @update:model-value="form.asset = $event"
-        />
-        <small v-if="errors.asset" class="badge badge--danger">{{ errors.asset }}</small>
-      </div>
-
-      <div class="field">
-        <label for="title">Assunto</label>
-        <InputText id="title" v-model="form.title" maxlength="160" placeholder="Resumo do problema" />
-        <small v-if="errors.title" class="badge badge--danger">{{ errors.title }}</small>
-      </div>
-
-      <div class="field">
-        <label for="description">Descrição</label>
-        <Textarea
-          id="description"
-          v-model="form.description"
-          rows="4"
-          auto-resize
-          placeholder="O que está acontecendo com o equipamento?"
-        />
-        <small v-if="errors.description" class="badge badge--danger">{{ errors.description }}</small>
-      </div>
-
-      <div class="grid grid--2">
+    <section class="card" style="max-width: 860px">
+      <form class="dialog-form" @submit.prevent="submit">
         <div class="field">
-          <label for="priority">Prioridade percebida</label>
-          <Select
-            input-id="priority"
-            v-model="form.priority"
-            :options="priorityOptions"
-            option-label="label"
-            option-value="value"
+          <label for="asset">Ativo afetado *</label>
+          <AutocompleteInput
+            id="asset"
+            v-model="asset"
+            :search="autocompleteAssets"
+            placeholder="Busque pelo nome ou patrimônio (mín. 3 letras)"
+            input-id="asset"
           />
+          <small v-if="errors.asset" class="text-danger">{{ errors.asset }}</small>
         </div>
-
-        <div v-if="auth.can('orders.assign')" class="field">
-          <label for="due">Prazo (opcional)</label>
-          <InputText id="due" v-model="form.due_date" type="date" />
-          <small class="muted small">
-            Com prazo, a ordem já é criada como aberta. Sem prazo, fica como solicitada.
+        <div class="field">
+          <label for="description">Descrição do problema *</label>
+          <Textarea
+            id="description"
+            v-model="description"
+            rows="5"
+            auto-resize
+            placeholder="O que está acontecendo com o equipamento?"
+          />
+          <small v-if="errors.description" class="text-danger">{{ errors.description }}</small>
+        </div>
+        <div class="filters-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+          <div class="field">
+            <label for="priority">Prioridade</label>
+            <Select
+              id="priority"
+              v-model="priority"
+              :options="priorityOptions"
+              option-label="label"
+              option-value="value"
+            />
+          </div>
+          <div class="field">
+            <label for="due-date">Prazo desejado</label>
+            <input id="due-date" v-model="dueDate" type="date" class="p-inputtext" />
+            <small v-if="errors.dueDate" class="text-danger">{{ errors.dueDate }}</small>
+          </div>
+        </div>
+        <div v-if="canOpenDirectly" class="field">
+          <label class="flex align-center gap-2">
+            <input v-model="openImmediately" type="checkbox" />
+            Abrir a ordem imediatamente (situação “aberta”)
+          </label>
+          <small class="muted">
+            Ao abrir diretamente, o prazo é obrigatório e a ordem já entra na fila de trabalho.
           </small>
         </div>
-      </div>
-
-      <div class="actions">
-        <Button type="submit" label="Registrar solicitação" icon="pi pi-check" :loading="submitting" />
-        <RouterLink :to="{ name: 'dashboard' }">
-          <Button label="Cancelar" text severity="secondary" type="button" />
-        </RouterLink>
-      </div>
-    </form>
+        <div class="flex gap-2">
+          <Button
+            type="submit"
+            :label="openImmediately ? 'Abrir ordem' : 'Registrar solicitação'"
+            icon="pi pi-send"
+            :loading="saving"
+          />
+          <Button label="Cancelar" text @click="router.back()" />
+        </div>
+      </form>
+    </section>
   </div>
 </template>

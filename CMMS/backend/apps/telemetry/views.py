@@ -1,161 +1,165 @@
-"""API de telemetria: fontes, tempo real, histórico e séries."""
-
 from __future__ import annotations
 
-import json
-from datetime import datetime, timedelta
-
-from django.db.models import Q
-from django.http import HttpResponse
-from django.utils import timezone
-from rest_framework import status, viewsets
+from django.db.models import Max, Q
+from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from apps.accounts.permissions import CapabilityPermission
+from apps.accounts.permissions import HasCapability
 from apps.api_keys.permissions import HasApiScope
-from apps.core.pagination import StandardPagination
-from apps.telemetry import services
+from apps.inventory.models import Asset
 from apps.telemetry.models import TelemetrySource
-from apps.telemetry.serializers import TelemetryMessageSerializer, TelemetrySourceSerializer
+from apps.telemetry.serializers import (
+    AssetWithoutSourceSerializer,
+    TelemetryMessageSerializer,
+    TelemetrySourceSerializer,
+)
+from apps.telemetry.services import (
+    available_variables,
+    latest_messages,
+    parse_since,
+    query_messages,
+    series,
+)
 
 
-def parse_datetime(value: str | None):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if timezone.is_naive(parsed):
-        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
-    return parsed
+class TelemetryPermissionMixin:
+    def get_permissions(self):
+        write = self.action in {"create", "update", "partial_update", "destroy"}
+        self.required_capability = "telemetry.manage" if write else "telemetry.view"
+        self.required_api_scope = "telemetry:write" if write else "telemetry:read"
+        return [HasCapability(), HasApiScope()]
 
 
-class TelemetrySourceViewSet(viewsets.ModelViewSet):
-    permission_classes = [CapabilityPermission, HasApiScope]
-    capability = "telemetry.manage"
-    safe_capability = "telemetry.view"
+class TelemetrySourceViewSet(TelemetryPermissionMixin, viewsets.ModelViewSet):
+    queryset = TelemetrySource.objects.select_related(
+        "asset", "asset__line", "asset__department", "asset__plant_unit"
+    ).all()
     serializer_class = TelemetrySourceSerializer
 
-    def get_required_scopes(self):
-        return ["telemetry:read"]
-
     def get_queryset(self):
-        queryset = TelemetrySource.objects.select_related(
-            "asset", "asset__line", "asset__line__department",
-            "asset__line__department__plant_unit",
-        )
-        params = self.request.query_params
-        if asset := params.get("asset"):
-            queryset = queryset.filter(asset_id=asset)
-        if (is_active := params.get("is_active")) in {"true", "false"}:
-            queryset = queryset.filter(is_active=is_active == "true")
-        if search := params.get("search"):
-            queryset = queryset.filter(
+        qs = TelemetrySource.objects.select_related(
+            "asset", "asset__line", "asset__department", "asset__plant_unit"
+        ).annotate(last_message_at_annotated=Max("messages__received_at"))
+        if self.request.query_params.get("include_inactive") != "true":
+            qs = qs.filter(is_active=True)
+        asset = self.request.query_params.get("asset")
+        if asset:
+            qs = qs.filter(asset_id=asset)
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
                 Q(asset__name__icontains=search)
                 | Q(asset__code__icontains=search)
                 | Q(topic__icontains=search)
             )
-        return queryset
+        return qs.order_by("asset__path")
 
-    def list(self, request, *args, **kwargs):
-        queryset = self.get_queryset()
-        communication = request.query_params.get("communication")
-        items = list(queryset)
-        if communication == "online":
-            items = [item for item in items if not item.is_offline]
-        elif communication in {"offline", "sem_comunicacao"}:
-            items = [item for item in items if item.is_offline]
-        page = self.paginate_queryset(items)
-        serializer = self.get_serializer(page, many=True)
-        return self.get_paginated_response(serializer.data)
+    def list(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        qs = self.get_queryset()
+        if request.query_params.get("grouped") == "true":
+            connected, disconnected = [], []
+            for source in qs:
+                data = TelemetrySourceSerializer(source, context={"request": request}).data
+                (connected if data["connected"] else disconnected).append(data)
+            without_source = Asset.objects.filter(
+                telemetry_source__isnull=True, is_archived=False
+            ).select_related("line", "plant_unit")
+            return Response(
+                {
+                    "connected": connected,
+                    "disconnected": disconnected,
+                    "assets_without_source": AssetWithoutSourceSerializer(
+                        without_source, many=True
+                    ).data,
+                    "counts": {
+                        "connected": len(connected),
+                        "disconnected": len(disconnected),
+                        "without_source": without_source.count(),
+                    },
+                }
+            )
+        return super().list(request, *args, **kwargs)
 
     @action(detail=True, methods=["get"])
-    def latest(self, request, pk=None):
+    def latest(self, request, pk=None):  # noqa: ANN001
         source = self.get_object()
-        since = parse_datetime(request.query_params.get("since"))
-        limit = min(int(request.query_params.get("limit", 20)), 200)
-        messages = services.latest_messages(source, since=since, limit=limit)
-        latest_payload = messages[0].payload if messages else None
+        try:
+            since = parse_since(request.query_params.get("since"))
+        except ValueError as exc:
+            raise ValidationError({"since": str(exc)}) from exc
+        messages = list(latest_messages(source, since=since))
+        serialized = TelemetryMessageSerializer(messages, many=True).data
+        last = messages[0] if messages else None
         return Response(
             {
-                "source": TelemetrySourceSerializer(source).data,
-                "latest_payload": latest_payload,
-                "messages": TelemetryMessageSerializer(messages, many=True).data,
-                "server_time": timezone.now().isoformat(),
+                "source": str(source.id),
+                "asset": source.asset.name,
+                "connected": source.is_connected(),
+                "last_received_at": last.received_at.isoformat() if last else None,
+                "has_recent_data": bool(messages),
+                "messages": serialized,
+                "latest_payload": last.payload if last else None,
+                "count": len(serialized),
             }
         )
 
     @action(detail=True, methods=["get"])
-    def messages(self, request, pk=None):
+    def messages(self, request, pk=None):  # noqa: ANN001
         source = self.get_object()
-        start, end = services.parse_range(request.query_params)
-        queryset = services.messages_in_range(source, start, end)
-        paginator = StandardPagination()
-        page = paginator.paginate_queryset(queryset, request, view=self)
-        serializer = TelemetryMessageSerializer(page, many=True)
-        response = paginator.get_paginated_response(serializer.data)
-        response.data["range"] = {
-            "start": start.isoformat() if start else None,
-            "end": end.isoformat() if end else None,
-        }
-        return response
+        try:
+            start = parse_since(request.query_params.get("start"))
+            end = parse_since(request.query_params.get("end"), end_of_day=True)
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        if start and end and start > end:
+            raise ValidationError({"detail": "A data inicial não pode ser posterior à data final."})
+        page = max(int(request.query_params.get("page", 1) or 1), 1)
+        page_size = min(max(int(request.query_params.get("page_size", 20) or 20), 1), 200)
+        qs = query_messages(source, start, end)
+        total = qs.count()
+        offset = (page - 1) * page_size
+        items = qs[offset : offset + page_size]
+        return Response(
+            {
+                "count": total,
+                "page": page,
+                "page_size": page_size,
+                "results": TelemetryMessageSerializer(items, many=True).data,
+                "empty": total == 0,
+                "empty_message": (
+                    "Não há dados de telemetria no período informado." if total == 0 else ""
+                ),
+            }
+        )
 
     @action(detail=True, methods=["get"])
-    def series(self, request, pk=None):
+    def variables(self, request, pk=None):  # noqa: ANN001
+        source = self.get_object()
+        try:
+            start = parse_since(request.query_params.get("start"))
+            end = parse_since(request.query_params.get("end"), end_of_day=True)
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        return Response({"variables": available_variables(source, start, end)})
+
+    @action(detail=True, methods=["get"])
+    def series(self, request, pk=None):  # noqa: ANN001
         source = self.get_object()
         variable = (request.query_params.get("variable") or "").strip()
+        try:
+            start = parse_since(request.query_params.get("start"))
+            end = parse_since(request.query_params.get("end"), end_of_day=True)
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        if start and end and start > end:
+            raise ValidationError({"detail": "A data inicial não pode ser posterior à data final."})
         if not variable:
-            return Response(
-                {"detail": "Informe a variável a ser plotada."},
-                status=status.HTTP_400_BAD_REQUEST,
+            raise ValidationError(
+                {
+                    "variable": "Informe a variável.",
+                    "variables": available_variables(source, start, end),
+                }
             )
-        start, end = services.parse_range(request.query_params)
-        if end is None:
-            end = timezone.now()
-        if start is None:
-            start = end - timedelta(days=1)
-        return Response(services.build_series(source, variable, start, end))
-
-    @action(detail=True, methods=["get"], url_path="export")
-    def export(self, request, pk=None):
-        """Exporta em JSON as mensagens filtradas por período."""
-        source = self.get_object()
-        start, end = services.parse_range(request.query_params)
-        queryset = services.messages_in_range(source, start, end).order_by("received_at", "id")
-
-        limit = 5000
-        total = queryset.count()
-        messages = [
-            {
-                "id": message.id,
-                "topic": message.topic,
-                "received_at": message.received_at.isoformat(),
-                "status": message.status,
-                "payload": message.payload,
-            }
-            for message in queryset[:limit]
-        ]
-        payload = {
-            "exported_at": timezone.now().isoformat(),
-            "source": {
-                "id": source.id,
-                "asset": source.asset.code,
-                "asset_name": source.asset.name,
-                "topic": source.topic,
-            },
-            "range": {
-                "start": start.isoformat() if start else None,
-                "end": end.isoformat() if end else None,
-            },
-            "count": len(messages),
-            "total": total,
-            "truncated": total > limit,
-            "messages": messages,
-        }
-        body = json.dumps(payload, ensure_ascii=False, indent=2)
-        filename = f"telemetria-{source.asset.code}-{timezone.localtime():%Y%m%d-%H%M}.json"
-        response = HttpResponse(body, content_type="application/json; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="{filename}"'
-        return response
+        return Response(series(source, variable, start, end))

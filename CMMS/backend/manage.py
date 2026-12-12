@@ -9,9 +9,9 @@ def main() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     try:
         from django.core.management import execute_from_command_line
-    except ImportError as exc:  # pragma: no cover - ambiente sem Django
+    except ImportError as exc:  # pragma: no cover
         raise ImportError(
-            "Não foi possível importar o Django. Ative o ambiente virtual do backend."
+            "Django não encontrado. Execute `uv sync` em backend/ antes de rodar o projeto."
         ) from exc
     execute_from_command_line(sys.argv)
 

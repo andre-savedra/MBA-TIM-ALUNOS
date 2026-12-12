@@ -1,19 +1,16 @@
-"""API do inventário: CRUD, árvore, autocomplete e ordens por nó."""
-
 from __future__ import annotations
 
-from django.db.models import Count, Q
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Case, IntegerField, Q, Value, When
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import SAFE_METHODS
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import CapabilityPermission
+from apps.accounts.permissions import HasCapability
 from apps.api_keys.permissions import HasApiScope
-from apps.core.pagination import StandardPagination
-from apps.inventory import services
 from apps.inventory.models import Asset, Department, PlantUnit, ProductionLine
 from apps.inventory.serializers import (
     AssetAutocompleteSerializer,
@@ -23,263 +20,281 @@ from apps.inventory.serializers import (
     PlantUnitSerializer,
     ProductionLineSerializer,
 )
+from apps.inventory.services import archive_node, get_node, node_orders
+
+MIN_AUTOCOMPLETE_CHARS = 3
 
 
-class InventoryViewSet(viewsets.ModelViewSet):
-    """Base com autorização por capacidade e escopo de chave de API."""
+class InventoryPermissionMixin:
+    read_capability = "inventory.view"
+    write_capability = "inventory.manage"
 
-    permission_classes = [CapabilityPermission, HasApiScope]
-    capability = "inventory.manage"
-    safe_capability = "inventory.view"
+    def get_permissions(self):
+        write = self.action in {
+            "create",
+            "update",
+            "partial_update",
+            "destroy",
+            "archive",
+        }
+        self.required_capability = self.write_capability if write else self.read_capability
+        self.required_api_scope = "inventory:write" if write else "inventory:read"
+        return [HasCapability(), HasApiScope()]
 
-    def get_required_scopes(self):
-        if self.request.method in SAFE_METHODS:
-            return ["inventory:read"]
-        return ["inventory:write"]
 
-    def perform_destroy(self, instance):
-        services.delete_node(instance)
+class SearchFilterMixin:
+    search_fields: tuple[str, ...] = ("name", "code")
+
+    def apply_search(self, queryset):  # noqa: ANN001, ANN201
+        q = self.request.query_params.get("search", "").strip()
+        if q:
+            from django.db.models import Q
+
+            condition = Q()
+            for field in self.search_fields:
+                condition |= Q(**{f"{field}__icontains": q})
+            queryset = queryset.filter(condition)
+        return queryset
 
 
-class PlantUnitViewSet(InventoryViewSet):
+def _duplicate_error(exc: DjangoValidationError) -> Response:
+    message = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+    return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class PlantUnitViewSet(SearchFilterMixin, InventoryPermissionMixin, viewsets.ModelViewSet):
+    queryset = PlantUnit.objects.all()
     serializer_class = PlantUnitSerializer
-    queryset = PlantUnit.objects.all().order_by("name")
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        if search := self.request.query_params.get("search"):
-            queryset = queryset.filter(Q(name__icontains=search) | Q(code__icontains=search))
-        if (is_active := self.request.query_params.get("is_active")) in {"true", "false"}:
-            queryset = queryset.filter(is_active=is_active == "true")
-        return queryset.annotate(departments_count=Count("departments"))
+        qs = PlantUnit.objects.all()
+        if self.request.query_params.get("include_archived") != "true":
+            qs = qs.active()
+        return self.apply_search(qs).order_by("name")
+
+    def destroy(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except DjangoValidationError as exc:
+            return _duplicate_error(exc)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):  # noqa: ANN001
+        node = self.get_object()
+        archive_node("plant_unit", node, archived=request.data.get("archived", True))
+        return Response(self.get_serializer(node).data)
+
+    @action(detail=True, methods=["get"])
+    def orders(self, request, pk=None):  # noqa: ANN001
+        return _orders_response("plant_unit", self.get_object())
 
 
-class DepartmentViewSet(InventoryViewSet):
+class DepartmentViewSet(SearchFilterMixin, InventoryPermissionMixin, viewsets.ModelViewSet):
+    queryset = Department.objects.select_related("plant_unit").all()
     serializer_class = DepartmentSerializer
-    queryset = Department.objects.select_related("plant_unit").order_by("name")
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        if unit := self.request.query_params.get("plant_unit"):
-            queryset = queryset.filter(plant_unit_id=unit)
-        if search := self.request.query_params.get("search"):
-            queryset = queryset.filter(Q(name__icontains=search) | Q(code__icontains=search))
-        return queryset
+        qs = Department.objects.select_related("plant_unit").all()
+        if self.request.query_params.get("include_archived") != "true":
+            qs = qs.active()
+        unit = self.request.query_params.get("plant_unit")
+        if unit:
+            qs = qs.filter(plant_unit_id=unit)
+        return self.apply_search(qs).order_by("name")
+
+    def destroy(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except DjangoValidationError as exc:
+            return _duplicate_error(exc)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):  # noqa: ANN001
+        node = self.get_object()
+        archive_node("department", node, archived=request.data.get("archived", True))
+        return Response(self.get_serializer(node).data)
+
+    @action(detail=True, methods=["get"])
+    def orders(self, request, pk=None):  # noqa: ANN001
+        return _orders_response("department", self.get_object())
 
 
-class ProductionLineViewSet(InventoryViewSet):
+class ProductionLineViewSet(SearchFilterMixin, InventoryPermissionMixin, viewsets.ModelViewSet):
+    queryset = ProductionLine.objects.select_related("department", "department__plant_unit").all()
     serializer_class = ProductionLineSerializer
-    queryset = ProductionLine.objects.select_related(
-        "department", "department__plant_unit"
-    ).order_by("name")
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        if unit := self.request.query_params.get("plant_unit"):
-            queryset = queryset.filter(department__plant_unit_id=unit)
-        if department := self.request.query_params.get("department"):
-            queryset = queryset.filter(department_id=department)
-        if search := self.request.query_params.get("search"):
-            queryset = queryset.filter(Q(name__icontains=search) | Q(code__icontains=search))
-        return queryset
+        qs = ProductionLine.objects.select_related("department", "department__plant_unit").all()
+        if self.request.query_params.get("include_archived") != "true":
+            qs = qs.active()
+        if self.request.query_params.get("department"):
+            qs = qs.filter(department_id=self.request.query_params["department"])
+        if self.request.query_params.get("plant_unit"):
+            qs = qs.filter(department__plant_unit_id=self.request.query_params["plant_unit"])
+        return self.apply_search(qs).order_by("name")
 
-    @action(detail=False, methods=["get"], permission_classes=[CapabilityPermission])
-    def autocomplete(self, request):
-        term = (request.query_params.get("q") or "").strip()
-        if len(term) < 3:
-            return Response([])
-        queryset = (
+    def destroy(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except DjangoValidationError as exc:
+            return _duplicate_error(exc)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):  # noqa: ANN001
+        node = self.get_object()
+        archive_node("line", node, archived=request.data.get("archived", True))
+        return Response(self.get_serializer(node).data)
+
+    @action(detail=True, methods=["get"])
+    def orders(self, request, pk=None):  # noqa: ANN001
+        return _orders_response("line", self.get_object())
+
+    @action(detail=False, methods=["get"], url_path="autocomplete")
+    def autocomplete(self, request):  # noqa: ANN001
+        q = request.query_params.get("q", "").strip()
+        if len(q) < MIN_AUTOCOMPLETE_CHARS:
+            raise ValidationError(
+                {"detail": f"Informe ao menos {MIN_AUTOCOMPLETE_CHARS} caracteres para buscar."}
+            )
+        qs = (
             ProductionLine.objects.select_related("department", "department__plant_unit")
-            .filter(Q(name__icontains=term) | Q(code__icontains=term))
-            .order_by("name")[:20]
+            .filter(is_archived=False)
+            .filter(Q(name__icontains=q) | Q(code__icontains=q))
+            .annotate(
+                relevance=Case(
+                    When(code__istartswith=q, then=Value(0)),
+                    When(name__istartswith=q, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("relevance", "name")[:20]
         )
-        return Response(LineAutocompleteSerializer(queryset, many=True).data)
+        return Response(LineAutocompleteSerializer(qs, many=True).data)
 
 
-class AssetViewSet(InventoryViewSet):
+class AssetViewSet(SearchFilterMixin, InventoryPermissionMixin, viewsets.ModelViewSet):
+    queryset = Asset.objects.select_related("plant_unit", "department", "line", "parent").all()
     serializer_class = AssetSerializer
-    queryset = Asset.objects.select_related(
-        "line", "line__department", "line__department__plant_unit", "parent"
-    ).order_by("path")
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        params = self.request.query_params
-        if unit := params.get("plant_unit"):
-            queryset = queryset.filter(line__department__plant_unit_id=unit)
-        if department := params.get("department"):
-            queryset = queryset.filter(line__department_id=department)
-        if line := params.get("line"):
-            queryset = queryset.filter(line_id=line)
-        if parent := params.get("parent"):
-            queryset = queryset.filter(parent_id=parent)
-        if params.get("root") == "true":
-            queryset = queryset.filter(parent__isnull=True)
-        if (archived := params.get("is_archived")) in {"true", "false"}:
-            queryset = queryset.filter(is_archived=archived == "true")
-        else:
-            queryset = queryset.filter(is_archived=False)
-        if status_filter := params.get("status"):
-            queryset = queryset.filter(status=status_filter)
-        if search := params.get("search"):
-            queryset = queryset.filter(Q(name__icontains=search) | Q(code__icontains=search))
-        return queryset
+        qs = Asset.objects.select_related("plant_unit", "department", "line", "parent").all()
+        if (
+            self.request.query_params.get("include_archived") != "true"
+            and self.action != "retrieve"
+        ):
+            qs = qs.filter(is_archived=False)
+        for param, field in (
+            ("plant_unit", "plant_unit_id"),
+            ("department", "department_id"),
+            ("line", "line_id"),
+            ("parent", "parent_id"),
+            ("operational_status", "operational_status"),
+        ):
+            value = self.request.query_params.get(param)
+            if value:
+                qs = qs.filter(**{field: value})
+        if self.request.query_params.get("root") == "true":
+            qs = qs.filter(parent__isnull=True)
+        return self.apply_search(qs).order_by("path")
 
-    @action(detail=False, methods=["get"], permission_classes=[CapabilityPermission])
-    def autocomplete(self, request):
-        term = (request.query_params.get("q") or "").strip()
-        if len(term) < 3:
-            return Response([])
-        queryset = (
-            Asset.objects.select_related(
-                "line", "line__department", "line__department__plant_unit", "parent"
+    def destroy(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except DjangoValidationError as exc:
+            return _duplicate_error(exc)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):  # noqa: ANN001
+        node = self.get_object()
+        archive_node("asset", node, archived=request.data.get("archived", True))
+        return Response(self.get_serializer(node).data)
+
+    @action(detail=True, methods=["get"])
+    def orders(self, request, pk=None):  # noqa: ANN001
+        return _orders_response("asset", self.get_object())
+
+    @action(detail=False, methods=["get"], url_path="autocomplete")
+    def autocomplete(self, request):  # noqa: ANN001
+        q = request.query_params.get("q", "").strip()
+        if len(q) < MIN_AUTOCOMPLETE_CHARS:
+            raise ValidationError(
+                {"detail": f"Informe ao menos {MIN_AUTOCOMPLETE_CHARS} caracteres para buscar."}
             )
+        qs = (
+            Asset.objects.select_related("plant_unit", "department", "line", "parent")
             .filter(is_archived=False)
-            .filter(Q(name__icontains=term) | Q(code__icontains=term))
-            .order_by("path")[:20]
+            .filter(Q(name__icontains=q) | Q(code__icontains=q))
+            .annotate(
+                relevance=Case(
+                    When(code__istartswith=q, then=Value(0)),
+                    When(name__istartswith=q, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("relevance", "name")[:20]
         )
-        return Response(AssetAutocompleteSerializer(queryset, many=True).data)
-
-    @action(
-        detail=True,
-        methods=["post", "delete"],
-        url_path="photo",
-        parser_classes=[MultiPartParser, FormParser],
-    )
-    def photo(self, request, pk=None):
-        """Envia, substitui ou remove a foto do ativo (admin ou analista)."""
-        asset = self.get_object()
-
-        if request.method == "DELETE":
-            if asset.photo:
-                asset.photo.delete(save=True)
-            return Response(status=status.HTTP_204_NO_CONTENT)
-
-        upload = request.FILES.get("photo") or request.FILES.get("file")
-        if upload is None:
-            return Response(
-                {"detail": "Envie a imagem no campo 'photo'."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if upload.size > 5 * 1024 * 1024:
-            return Response(
-                {"detail": "A imagem deve ter no máximo 5 MB."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        content_type = getattr(upload, "content_type", "") or ""
-        if not content_type.startswith("image/"):
-            return Response(
-                {"detail": "O arquivo enviado não é uma imagem."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if asset.photo:
-            asset.photo.delete(save=False)
-        extension = (upload.name or "foto.jpg").rsplit(".", 1)[-1].lower()[:5]
-        asset.photo.save(f"{asset.id}.{extension}", upload, save=True)
-        return Response(
-            AssetSerializer(asset, context=self.get_serializer_context()).data,
-            status=status.HTTP_200_OK,
-        )
-
-    @action(detail=True, methods=["post"])
-    def move(self, request, pk=None):
-        asset = self.get_object()
-        parent_id = request.data.get("parent")
-        line_id = request.data.get("line")
-        parent = Asset.objects.filter(pk=parent_id).first() if parent_id else None
-        line = ProductionLine.objects.filter(pk=line_id).first() if line_id else None
-        services.move_asset(asset, parent=parent, line=line)
-        return Response(AssetSerializer(asset, context=self.get_serializer_context()).data)
-
-    @action(detail=True, methods=["post"])
-    def archive(self, request, pk=None):
-        asset = self.get_object()
-        services.archive_asset(asset)
-        return Response(AssetSerializer(asset, context=self.get_serializer_context()).data)
-
-    @action(detail=True, methods=["post"])
-    def unarchive(self, request, pk=None):
-        asset = self.get_object()
-        services.unarchive_asset(asset)
-        return Response(AssetSerializer(asset, context=self.get_serializer_context()).data)
+        return Response(AssetAutocompleteSerializer(qs, many=True).data)
 
 
 class InventoryTreeView(APIView):
-    """Árvore completa (unidades → departamentos → linhas → ativos aninhados)."""
+    permission_classes = [IsAuthenticated, HasCapability, HasApiScope]
+    required_capability = "inventory.view"
+    required_api_scope = "inventory:read"
 
-    permission_classes = [CapabilityPermission]
-    safe_capability = "inventory.view"
-    capability = "inventory.view"
+    def get(self, request):  # noqa: ANN001
+        from apps.inventory.services import build_tree
 
-    def get(self, request):
-        units = PlantUnit.objects.order_by("name")
-        if unit_filter := request.query_params.get("plant_unit"):
-            units = units.filter(id=unit_filter)
-        departments = Department.objects.select_related("plant_unit").order_by("name")
-        lines = ProductionLine.objects.select_related("department").order_by("name")
-        assets = Asset.objects.filter(is_archived=False).order_by("path")
-
-        by_unit: dict = {unit.id: {"id": str(unit.id), "name": unit.name, "code": unit.code,
-                                   "type": "plant_unit", "departments": []} for unit in units}
-        dept_index: dict = {}
-        for dept in departments:
-            unit_node = by_unit.get(dept.plant_unit_id)
-            if unit_node is None:
-                continue
-            node = {"id": str(dept.id), "name": dept.name, "code": dept.code,
-                    "type": "department", "lines": []}
-            unit_node["departments"].append(node)
-            dept_index[dept.id] = node
-
-        line_index: dict = {}
-        for line in lines:
-            dept_node = dept_index.get(line.department_id)
-            if dept_node is None:
-                continue
-            node = {"id": str(line.id), "name": line.name, "code": line.code,
-                    "type": "line", "assets": []}
-            dept_node["lines"].append(node)
-            line_index[line.id] = node
-
-        asset_index: dict = {}
-        for asset in assets:
-            node = {
-                "id": str(asset.id),
-                "name": asset.name,
-                "code": asset.code,
-                "type": "asset",
-                "status": asset.status,
-                "depth": asset.depth,
-                "children": [],
-            }
-            asset_index[asset.id] = node
-            if asset.parent_id and asset.parent_id in asset_index:
-                asset_index[asset.parent_id]["children"].append(node)
-            elif line_node := line_index.get(asset.line_id):
-                line_node["assets"].append(node)
-
-        return Response(list(by_unit.values()))
+        include_archived = request.query_params.get("include_archived") == "true"
+        return Response({"tree": build_tree(include_archived=include_archived)})
 
 
-class NodeOrdersView(APIView):
-    """Ordens vinculadas a um nó, agregando descendentes quando aplicável."""
+class NodeDetailView(APIView):
+    permission_classes = [IsAuthenticated, HasCapability, HasApiScope]
+    required_capability = "inventory.view"
+    required_api_scope = "inventory:read"
 
-    permission_classes = [CapabilityPermission]
-    capability = "inventory.view"
-
-    def get(self, request, node_type: str, node_id):
+    def get(self, request, kind: str, pk):  # noqa: ANN001
+        try:
+            normalized, node = get_node(kind, pk)
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                {"detail": exc.messages[0] if getattr(exc, "messages", None) else str(exc)}
+            ) from exc
         from apps.maintenance.serializers import OrderListSerializer
 
-        node = services.resolve_node(node_type, node_id)
-        queryset = services.orders_for_node(node_type, node).order_by("-opened_at")
-        paginator = StandardPagination()
-        page = paginator.paginate_queryset(queryset, request, view=self)
-        serializer = OrderListSerializer(page, many=True, context={"request": request})
-        response = paginator.get_paginated_response(serializer.data)
-        response.data["node"] = {
-            "id": str(node.id),
+        orders = node_orders(normalized, node).order_by("-created_at")
+        serialized = OrderListSerializer(
+            orders, many=True, context={"request": request, "origin": True}
+        ).data
+        payload = {
+            "kind": normalized,
+            "id": str(node.pk),
             "name": node.name,
-            "type": node_type,
+            "code": node.code,
+            "path": getattr(node, "path", ""),
+            "orders": serialized,
+            "orders_count": len(serialized),
+            "empty": len(serialized) == 0,
+            "empty_message": (
+                "Nenhuma ordem de manutenção vinculada a este nó do inventário."
+                if not serialized
+                else ""
+            ),
         }
-        return response
+        if hasattr(node, "operational_status"):
+            payload["operational_status"] = node.operational_status
+        return Response(payload)
+
+
+def _orders_response(kind: str, node) -> Response:  # noqa: ANN001
+    from apps.maintenance.serializers import OrderListSerializer
+
+    orders = node_orders(kind, node).order_by("-created_at")
+    return Response(
+        {
+            "orders": OrderListSerializer(orders, many=True, context={"origin": True}).data,
+            "count": orders.count(),
+        }
+    )

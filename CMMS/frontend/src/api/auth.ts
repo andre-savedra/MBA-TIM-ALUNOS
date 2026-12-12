@@ -1,26 +1,24 @@
-import { api } from './client'
-import type { User } from '@/types/models'
+import { http, setAccessToken } from './http'
+import type { AuthResponse, User } from './types'
 
-export interface LoginResponse {
-  access: string
-  user: User
-}
-
-export async function loginRequest(email: string, password: string): Promise<LoginResponse> {
-  const { data } = await api.post<LoginResponse>('/auth/login/', { email, password })
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const { data } = await http.post<AuthResponse>('/auth/jwt/create/', { email, password })
+  setAccessToken(data.access)
   return data
 }
 
-export async function refreshRequest(): Promise<LoginResponse> {
-  const { data } = await api.post<LoginResponse>('/auth/refresh/', {})
+export async function fetchMe(): Promise<User & { permissions: string[] }> {
+  const { data } = await http.get<User & { permissions: string[] }>('/accounts/me/')
   return data
 }
 
 export async function logoutRequest(): Promise<void> {
-  await api.post('/auth/logout/')
+  await http.post('/auth/jwt/logout/')
 }
 
-export async function meRequest(): Promise<User> {
-  const { data } = await api.get<User>('/auth/me/')
-  return data
+export async function changePassword(
+  current_password: string,
+  new_password: string,
+): Promise<void> {
+  await http.post('/accounts/change-password/', { current_password, new_password })
 }

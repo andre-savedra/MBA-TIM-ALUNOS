@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
-# Startup do Azure Web App: migra o banco, coleta estáticos e sobe o ASGI.
+# Startup do CMMS-SENAI no Azure Web App (ou localmente em modo produção).
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
-cd backend
+if [ -f "$ROOT/backend/uv.lock" ] && [ -x "$ROOT/backend/.venv/bin/python" ]; then
+  PYTHON_BIN="${PYTHON_BIN:-$ROOT/backend/.venv/bin/python}"
+elif [ -x "$ROOT/antenv/bin/python" ]; then
+  PYTHON_BIN="${PYTHON_BIN:-$ROOT/antenv/bin/python}"
+else
+  PYTHON_BIN="${PYTHON_BIN:-python}"
+fi
 
-# As migrações são aditivas: nunca remova colunas usadas pela versão anterior.
-python manage.py migrate --noinput
-python manage.py collectstatic --noinput
+export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings}"
 
-# O supervisor MQTT roda embutido no processo. Mantenha UM worker para não
-# duplicar mensagens; com mais workers, defina MQTT_EMBEDDED_SUPERVISOR=False e
-# rode scripts/ingest.sh em um processo dedicado.
-exec gunicorn config.wsgi:application \
-  --bind "0.0.0.0:${PORT:-8000}" \
-  --workers "${GUNICORN_WORKERS:-1}" \
-  --timeout 120 \
-  --access-logfile -
+cd "$ROOT/backend"
+"$PYTHON_BIN" manage.py migrate --noinput
+"$PYTHON_BIN" manage.py collectstatic --noinput
+
+# O worker MQTT é iniciado pelo processo ASGI (apps.telemetry.apps).
+# Em produção use uma única instância/worker (ver README).
+
+# No App Service o WEBSITES_PORT é a porta que a plataforma espera.
+APP_PORT="${WEBSITES_PORT:-${PORT:-8000}}"
+
+exec "$PYTHON_BIN" -m uvicorn config.asgi:application \
+  --host 0.0.0.0 \
+  --port "$APP_PORT" \
+  --workers "${UVICORN_WORKERS:-1}" \
+  --proxy-headers \
+  --forwarded-allow-ips="*"

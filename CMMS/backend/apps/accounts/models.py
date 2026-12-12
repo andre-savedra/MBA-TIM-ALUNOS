@@ -1,56 +1,69 @@
-"""Modelos de usuário, perfis e controle de tokens revogados."""
-
 from __future__ import annotations
+
+import uuid
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
-from django.utils import timezone
-
-
-class Role(models.TextChoices):
-    ADMIN = "admin", "Administrador"
-    MANUTENCAO = "manutencao", "Manutenção"
-    OPERADOR = "operador", "Operador"
-    ANALISTA = "analista_manutencao", "Analista de Manutenção"
 
 
 class UserManager(BaseUserManager):
-    """Gerenciador que usa e-mail como identificador de login."""
-
     use_in_migrations = True
 
-    def _normalize(self, email: str) -> str:
+    def _create_user(self, email: str, password: str | None, **extra_fields):
         if not email:
             raise ValueError("O e-mail é obrigatório.")
-        return self.normalize_email(email).strip().lower()
-
-    def create_user(self, email: str, password: str | None = None, **extra_fields):
-        email = self._normalize(email)
+        email = self.normalize_email(email).lower()
+        extra_fields.setdefault("is_active", True)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
+    def create_user(self, email: str, password: str | None = None, **extra_fields):
+        extra_fields.setdefault("is_staff", False)
+        extra_fields.setdefault("is_superuser", False)
+        return self._create_user(email, password, **extra_fields)
+
     def create_superuser(self, email: str, password: str | None = None, **extra_fields):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
-        extra_fields.setdefault("is_active", True)
-        extra_fields.setdefault("role", Role.ADMIN)
+        extra_fields.setdefault("role", User.Role.ADMIN)
         if extra_fields.get("is_staff") is not True:
             raise ValueError("Superusuário precisa de is_staff=True.")
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superusuário precisa de is_superuser=True.")
-        return self.create_user(email, password, **extra_fields)
+        return self._create_user(email, password, **extra_fields)
 
 
 class User(AbstractUser):
-    """Usuário do CMMS com um dos quatro perfis funcionais."""
+    """Usuário identificado por e-mail, com exatamente um perfil operacional."""
+
+    class Role(models.TextChoices):
+        ADMIN = "admin", "Administrador"
+        MANUTENCAO = "manutencao", "Manutenção"
+        OPERADOR = "operador", "Operador"
+        ANALISTA_MANUTENCAO = "analista_manutencao", "Analista de manutenção"
 
     username = None
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField("e-mail", unique=True)
+    first_name = models.CharField("nome", max_length=150, blank=True)
+    last_name = models.CharField("sobrenome", max_length=150, blank=True)
     role = models.CharField(
-        "perfil", max_length=32, choices=Role.choices, default=Role.OPERADOR
+        "perfil",
+        max_length=32,
+        choices=Role.choices,
+        blank=True,
+        default="",
+        help_text="Perfil vazio representa usuário sem autorização.",
     )
+    tokens_invalidated_at = models.DateTimeField(null=True, blank=True)
+    is_service_account = models.BooleanField(
+        "usuário de serviço",
+        default=False,
+        help_text="Usuário dedicado a integrações (API/MCP), não uma pessoa.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []
@@ -66,34 +79,30 @@ class User(AbstractUser):
         return self.email
 
     @property
-    def full_name(self) -> str:
-        name = f"{self.first_name} {self.last_name}".strip()
-        return name or self.email
+    def display_name(self) -> str:
+        full = f"{self.first_name} {self.last_name}".strip()
+        return full or self.email
 
-    @property
-    def is_admin_role(self) -> bool:
-        return self.role == Role.ADMIN
+    def has_capability(self, capability: str) -> bool:
+        from apps.accounts.permissions import has_capability
 
-    @property
-    def is_analyst_role(self) -> bool:
-        return self.role in {Role.ADMIN, Role.ANALISTA}
+        return has_capability(self, capability)
 
 
 class BlockedRefreshToken(models.Model):
-    """Token de renovação revogado (logout) — impede novas renovações."""
+    """Lista de bloqueio de refresh tokens (logout efetivo)."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     jti = models.CharField(max_length=64, unique=True)
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="blocked_refresh_tokens"
-    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="blocked_tokens")
     reason = models.CharField(max_length=64, default="logout")
-    expires_at = models.DateTimeField()
-    created_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "token de renovação revogado"
-        verbose_name_plural = "tokens de renovação revogados"
-        indexes = [models.Index(fields=["jti"])]
+        ordering = ["-created_at"]
+        verbose_name = "refresh token bloqueado"
+        verbose_name_plural = "refresh tokens bloqueados"
 
     def __str__(self) -> str:
         return f"{self.user_id}:{self.jti}"

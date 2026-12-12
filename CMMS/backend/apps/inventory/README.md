@@ -1,52 +1,66 @@
-# App inventory — hierarquia fabril
+# Inventário
 
-## Estrutura
+## Hierarquia
 
 ```
-PlantUnit (unidade fabril)
-└── Department (departamento)
-    └── ProductionLine (linha de produção)
-        └── Asset (ativo, até 5 níveis)
-            └── Asset (subativo) …
+PlantUnit -> Department -> ProductionLine -> Asset -> (subativos até 5 níveis)
 ```
 
-- `PlantUnit.code` é único.
-- `Department.code` é único **dentro da unidade**.
-- `ProductionLine.code` é único **dentro do departamento**.
-- `Asset.code` (patrimônio) é único **por unidade fabril**, mesmo estando em linhas diferentes.
+- Códigos: único por unidade (`PlantUnit.code`), por unidade para departamentos,
+  por departamento para linhas e por unidade fabril para o patrimônio do ativo.
+- `Department` exige `PlantUnit` existente; `ProductionLine` exige
+  `Department`; `Asset` exige `line` quando é raiz.
+- Subativo herda `plant_unit`, `department` e `line` do pai.
+- `Asset.parent` usa `PROTECT`; `path` materializado
+  (`/{unit}/{line}/{asset}/…`) permite consultar a subárvore com
+  `path__startswith` em SQLite e PostgreSQL.
 
-## Ativos aninhados
+## Regras de profundidade e movimentação
 
-`Asset` guarda `parent`, `depth` e `path` (caminho materializado com UUIDs, terminando em `/`).
-O `path` é recalculado ao salvar o nó e de seus descendentes, o que permite consultar subárvores
-com `path__startswith` — sem recursão em SQL e igual em SQLite e PostgreSQL.
+- `depth` vai de 1 a 5. Criar o sexto nível lança `ValidationError`.
+- `save()` recalcula `path`/`depth` e, ao mover, atualiza a subárvore em uma
+  transação (path, profundidade, unidade/departamento/linha).
+- Ciclos são rejeitados quando o novo pai está dentro da subárvore do ativo.
+- Mover uma subárvore que ultrapassaria cinco níveis é rejeitado e nada é
+  alterado (rollback da transação).
+- A API devolve `400` com mensagem em português; o frontend exibe o erro.
 
-Regras de `apps/inventory/services.py`:
+## Exclusão e arquivamento
 
-| Regra | Comportamento |
-| --- | --- |
-| Profundidade máxima | `INVENTORY_MAX_ASSET_DEPTH` (5); o sexto nível é rejeitado |
-| Ciclo | mover ativo para dentro de um descendente é rejeitado |
-| Limite na movimentação | a subárvore inteira precisa caber em 5 níveis |
-| Linha do pai | o ativo pai deve pertencer à mesma linha |
-| Exclusão | bloqueada se houver filhos ou ordens vinculadas |
-| Arquivamento | bloqueado com subativos ou ordens abertas |
+- Excluir nó com descendentes ou ordens é bloqueado (`400`), informando os
+  vínculos.
+- Arquivar (`POST .../archive/`) marca o nó e seus descendentes como
+  `is_archived`, remove das listas operacionais/autocomplete e preserva o
+  histórico (detalhe continua acessível).
+- `include_archived=true` inclui arquivados nas listagens.
 
-## Agregação de ordens
+## Ordens por nó
 
-`orders_for_node(tipo, nó)` aplica:
+`node_orders(kind, node)`:
 
-- `plant_unit` → `asset__line__department__plant_unit`
-- `department` → `asset__line__department`
-- `line` → `asset__line`
-- `asset` → própria ordem **ou** `asset__path__startswith(nó.path)` (inclui descendentes)
+- unidade/departamento/linha: agrega ordens de todos os ativos descendentes;
+- ativo: inclui o próprio ativo e seus subativos (`path__startswith`);
+- cada ordem expõe `origin` com o caminho hierárquico completo.
 
-## API
+A tela usa `GET /api/v1/inventory/nodes/{kind}/{id}/`, que devolve `orders: []`,
+`empty: true` e `empty_message` para nós sem ordens.
 
-Endpoints em `/api/v1/inventory/`; documentação detalhada em `docs/api/inventory.md`.
-Leitura exige `inventory.view`; escrita exige `inventory.manage` (admin ou analista).
+## Busca
+
+`/api/v1/inventory/assets/autocomplete` e `/lines/autocomplete`:
+
+- mínimo de 3 caracteres (abaixo disso, `400`);
+- busca por nome/código (`icontains`), ordenada por prefixo e nome;
+- exclui arquivados;
+- devolve `label`/`hierarchy` com o caminho completo.
+
+## Permissões
+
+Leitura: `inventory.view` (todos). Escrita: `inventory.manage` (admin e
+analista). Chaves de API: `inventory:read`/`inventory:write`.
 
 ## Testes
 
-`apps/inventory/tests/test_inventory.py` cobre unicidade de códigos, limites de profundidade,
-ciclos, exclusão protegida, arquivamento, autocomplete, árvore e agregação de ordens.
+`backend/tests/test_inventory.py` cobre unicidade, vínculo inválido, quinto/sexto
+nível, ciclo, excesso de profundidade, recálculo de path, exclusão protegida,
+arquivamento, agregação com origem, estado vazio, autocomplete e permissões.

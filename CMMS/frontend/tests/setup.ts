@@ -1,40 +1,31 @@
-import { beforeEach, vi } from 'vitest'
+import { vi } from 'vitest'
 
 class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
 }
 
-class IntersectionObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+globalThis.ResizeObserver = globalThis.ResizeObserver ?? (ResizeObserverStub as any)
+
+const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: vi.fn(),
+  removeListener: vi.fn(),
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+  dispatchEvent: vi.fn(),
+}))
+
+window.matchMedia = window.matchMedia ?? matchMediaMock
+globalThis.matchMedia = globalThis.matchMedia ?? window.matchMedia
+globalThis.matchMedia = window.matchMedia
+
+if (!URL.createObjectURL) {
+  URL.createObjectURL = vi.fn(() => 'blob:mock')
+  URL.revokeObjectURL = vi.fn()
 }
 
-if (!('ResizeObserver' in globalThis)) {
-  globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver
-}
-
-if (!('IntersectionObserver' in globalThis)) {
-  globalThis.IntersectionObserver =
-    IntersectionObserverStub as unknown as typeof IntersectionObserver
-}
-
-if (!window.matchMedia) {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-}
-
-beforeEach(() => {
-  vi.clearAllMocks()
-  window.localStorage?.clear()
-})
+window.scrollTo = vi.fn()

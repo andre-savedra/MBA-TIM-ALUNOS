@@ -1,65 +1,58 @@
-// Captura as telas em 375, 768 e 1440 px usando o Microsoft Edge instalado.
-// Uso: node scripts/screenshots.mjs [url-base]
 import { mkdir } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { chromium } from 'playwright-core'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const outputDir = resolve(here, '..', '..', 'docs', 'screenshots')
-const baseUrl = process.argv[2] ?? 'http://127.0.0.1:8000'
-const executablePath =
-  process.env.EDGE_PATH ?? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-const userDataDir = process.env.EDGE_PROFILE ?? resolve(here, '..', '..', '.tmp', 'edge-profile')
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000'
+const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const OUT = new URL('../../docs/screenshots/', import.meta.url).pathname
+const widths = [375, 768, 1440]
 
-const viewports = [
-  { label: '375', width: 375, height: 812 },
-  { label: '768', width: 768, height: 1024 },
-  { label: '1440', width: 1440, height: 900 },
-]
+await mkdir(OUT, { recursive: true })
+const browser = await chromium.launch({ executablePath: CHROME, headless: true })
 
-const email = process.env.DEMO_EMAIL ?? 'analista@senai.br'
-const password = process.env.DEMO_PASSWORD ?? 'SenhaForte#2024'
+for (const width of widths) {
+  const context = await browser.newContext({
+    viewport: { width, height: width === 375 ? 812 : 900 },
+    deviceScaleFactor: 1,
+    locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo',
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => console.error(`[${width}] pageerror:`, error.message))
+  await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' })
+  await page.fill('#email', 'admin@cmms.local')
+  await page.fill('#password', 'Admin@12345')
+  await Promise.all([
+    page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 15000 }),
+    page.getByRole('button', { name: 'Entrar' }).click(),
+  ])
+  await page.waitForSelector('.stat-card', { timeout: 15000 })
+  await page.waitForTimeout(1000)
+  const dashboardOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  if (dashboardOverflow > 1) throw new Error(`Dashboard com overflow horizontal de ${dashboardOverflow}px em ${width}px`)
+  await page.screenshot({ path: `${OUT}dashboard-${width}.png`, fullPage: true })
 
-await mkdir(outputDir, { recursive: true })
-await mkdir(userDataDir, { recursive: true })
+  await page.goto(`${BASE}/inventory`, { waitUntil: 'networkidle' })
+  await page.waitForSelector('.tree, .empty-state', { timeout: 15000 })
+  await page.waitForTimeout(700)
+  const inventoryOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  if (inventoryOverflow > 1) throw new Error(`Inventário com overflow horizontal de ${inventoryOverflow}px em ${width}px`)
+  await page.screenshot({ path: `${OUT}inventory-${width}.png`, fullPage: true })
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  executablePath,
-  headless: true,
-  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
-  locale: 'pt-BR',
-})
+  await page.goto(`${BASE}/monitoring`, { waitUntil: 'networkidle' })
+  await page.waitForSelector('.source-card, .empty-state', { timeout: 15000 })
+  await page.waitForTimeout(900)
+  const monitoringOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  if (monitoringOverflow > 1) throw new Error(`Monitoramento com overflow horizontal de ${monitoringOverflow}px em ${width}px`)
+  await page.screenshot({ path: `${OUT}monitoring-${width}.png`, fullPage: true })
 
-const page = context.pages()[0] ?? (await context.newPage())
-let failures = 0
-
-for (const viewport of viewports) {
-  await context.clearCookies()
-  await page.setViewportSize({ width: viewport.width, height: viewport.height })
-  await page.goto(baseUrl, { waitUntil: 'networkidle' })
-
-  if (!page.url().includes('/login')) {
-    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' })
-  }
-  await page.screenshot({ path: resolve(outputDir, `login-${viewport.label}.png`) })
-
-  await page.fill('#email', email)
-  await page.locator('input[type="password"]').first().fill(password)
-  await page.click('button[type="submit"]')
-
-  try {
-    await page.waitForSelector('text=Dashboard de manutenção', { timeout: 20000 })
-    await page.waitForTimeout(1200)
-    await page.screenshot({ path: resolve(outputDir, `dashboard-${viewport.label}.png`) })
-    console.log(`ok ${viewport.label}px`)
-  } catch (error) {
-    failures += 1
-    console.error(`falha em ${viewport.label}px:`, error.message)
-    await page.screenshot({ path: resolve(outputDir, `erro-${viewport.label}.png`) })
-  }
+  await page.goto(`${BASE}/admin/mqtt`, { waitUntil: 'networkidle' })
+  await page.waitForSelector('#mqtt-url', { timeout: 15000 })
+  await page.waitForTimeout(500)
+  const mqttOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  if (mqttOverflow > 1) throw new Error(`Broker MQTT com overflow horizontal de ${mqttOverflow}px em ${width}px`)
+  await page.screenshot({ path: `${OUT}admin-mqtt-${width}.png`, fullPage: true })
+  await context.close()
+  console.log(`Capturas geradas em ${width}px`)
 }
 
-await context.close()
-process.exit(failures === 0 ? 0 : 1)
+await browser.close()

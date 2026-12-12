@@ -1,13 +1,23 @@
-"""Rotas de autenticação."""
+from __future__ import annotations
 
 from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-from apps.accounts.views import LoginView, LogoutView, MeView, RefreshView
+from apps.accounts.views import (
+    ChangePasswordView,
+    MeView,
+    PermissionsMatrixView,
+    UserDirectoryView,
+    UserViewSet,
+)
+
+router = DefaultRouter()
+router.register("users", UserViewSet, basename="user")
 
 urlpatterns = [
-    path("login/", LoginView.as_view(), name="auth-login"),
-    path("refresh/", RefreshView.as_view(), name="auth-refresh"),
-    path("logout/", LogoutView.as_view(), name="auth-logout"),
-    path("me/", MeView.as_view(), name="auth-me"),
-    path("", include("djoser.urls")),
+    path("me/", MeView.as_view(), name="me"),
+    path("directory/", UserDirectoryView.as_view(), name="user-directory"),
+    path("permissions/", PermissionsMatrixView.as_view(), name="permissions"),
+    path("change-password/", ChangePasswordView.as_view(), name="change-password"),
+    path("", include(router.urls)),
 ]

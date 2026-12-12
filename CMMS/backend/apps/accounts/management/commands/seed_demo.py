@@ -1,217 +1,204 @@
-"""Popula um ambiente de demonstração com dados realistas e idempotentes."""
+"""Cria um ambiente de demonstração idempotente (apenas desenvolvimento)."""
 
 from __future__ import annotations
 
 import json
-import os
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.accounts.models import Role, User
+from apps.accounts.models import User
 from apps.inventory.models import Asset, Department, PlantUnit, ProductionLine
-from apps.maintenance.models import MaintenanceOrder, OrderPriority, OrderStatus
-from apps.maintenance.services import create_order, transition
-from apps.telemetry.models import TelemetrySource
-from apps.telemetry.services import store_message
+from apps.maintenance.models import MaintenanceOrder
+from apps.maintenance.services import assign, create_request, transition
+from apps.telemetry.models import TelemetryMessage, TelemetrySource
 
-DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "SenhaForte#2024")
+DEMO_USERS = [
+    ("admin@cmms.local", "Admin@12345", "admin", "Administrador", "SENAI"),
+    ("analista@cmms.local", "Analista@12345", "analista_manutencao", "Ana", "Analista"),
+    ("manutencao@cmms.local", "Manutencao@12345", "manutencao", "Marcos", "Mecânico"),
+    ("operador@cmms.local", "Operador@12345", "operador", "Olga", "Operadora"),
+    ("ia-servico@cmms.local", "Servico@12345", "analista_manutencao", "IA", "Serviço"),
+]
 
 
 class Command(BaseCommand):
     help = "Cria usuários, inventário, ordens e telemetria de demonstração."
 
-    def handle(self, *args, **options):
-        users = self._seed_users()
-        plant = self._seed_inventory()
-        self._seed_orders(users, plant)
-        self._seed_telemetry(plant)
+    def add_arguments(self, parser):  # noqa: ANN001
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="Permite executar com DEBUG=False (não recomendado).",
+        )
 
-        self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))
-        self.stdout.write("")
-        self.stdout.write(f"Acessos (senha: {DEMO_PASSWORD})")
-        for role, user in users.items():
-            self.stdout.write(f"  {role:22} {user.email}")
+    def handle(self, *args, **options):  # noqa: ANN002, ANN003
+        if not settings.DEBUG and not options["force"]:
+            raise CommandError(
+                "seed_demo é exclusivo para desenvolvimento. Use --force conscientemente."
+            )
 
-    # ------------------------------------------------------------------ usuários
-    def _seed_users(self) -> dict[str, User]:
-        specs = [
-            ("admin", "admin@senai.br", "Administrador", "Sistema", Role.ADMIN),
-            ("analista", "analista@senai.br", "Ana", "Analista", Role.ANALISTA),
-            ("manutencao", "manutencao@senai.br", "Marcos", "Manutenção", Role.MANUTENCAO),
-            ("operador", "operador@senai.br", "Olga", "Operadora", Role.OPERADOR),
-        ]
-        created: dict[str, User] = {}
-        for key, email, first, last, role in specs:
-            user, was_created = User.objects.get_or_create(
+        users = {}
+        for email, password, role, first_name, last_name in DEMO_USERS:
+            user, created = User.objects.get_or_create(
                 email=email,
                 defaults={
-                    "first_name": first,
-                    "last_name": last,
                     "role": role,
-                    "is_staff": role == Role.ADMIN,
-                    "is_superuser": role == Role.ADMIN,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "is_active": True,
+                    "is_service_account": email == "ia-servico@cmms.local",
                 },
             )
-            if was_created or not user.password:
-                user.set_password(DEMO_PASSWORD)
-                user.save(update_fields=["password"])
+            changed = created
             if user.role != role:
                 user.role = role
-                user.save(update_fields=["role"])
-            created[key] = user
-        return created
+                changed = True
+            if email == "ia-servico@cmms.local" and not user.is_service_account:
+                user.is_service_account = True
+                changed = True
+            if created:
+                user.set_password(password)
+                changed = True
+            if changed:
+                user.save()
+            users[role] = user
+            users[email] = user
 
-    # ----------------------------------------------------------------- inventário
-    def _seed_inventory(self) -> dict:
         unit, _ = PlantUnit.objects.get_or_create(
-            code="UF1", defaults={"name": "Unidade Fabril 1"}
+            code="UF-SENAI",
+            defaults={"name": "Unidade SENAI", "address": "Av. da Indústria, 1000"},
         )
         department, _ = Department.objects.get_or_create(
-            plant_unit=unit, code="USI", defaults={"name": "Usinagem"}
+            plant_unit=unit, code="USINAGEM", defaults={"name": "Usinagem"}
         )
         line, _ = ProductionLine.objects.get_or_create(
-            department=department, code="LM1", defaults={"name": "Linha de Montagem"}
-        )
-        line2, _ = ProductionLine.objects.get_or_create(
-            department=department, code="LE1", defaults={"name": "Linha de Embalagem"}
+            department=department, code="LIN-CNC", defaults={"name": "Linha CNC"}
         )
 
-        compressor, _ = Asset.objects.get_or_create(
-            line=line,
-            parent=None,
-            code="AT-1000",
-            defaults={"name": "Compressor principal", "asset_type": "Compressor"},
-        )
-        motor, _ = Asset.objects.get_or_create(
-            line=line,
-            parent=compressor,
-            code="AT-1001",
-            defaults={"name": "Motor do compressor", "asset_type": "Motor"},
-        )
-        Asset.objects.get_or_create(
-            line=line,
-            parent=motor,
-            code="AT-1002",
-            defaults={"name": "Rolamento dianteiro", "asset_type": "Componente"},
-        )
-        Asset.objects.get_or_create(
-            line=line2,
-            parent=None,
-            code="AT-2000",
-            defaults={"name": "Esteira de embalagem", "asset_type": "Transportador"},
-        )
-        return {
-            "unit": unit,
-            "department": department,
-            "line": line,
-            "line2": line2,
-            "compressor": compressor,
-            "motor": motor,
-        }
+        assets = {}
+        for code, name, status in [
+            ("PAT-1001", "Torno CNC 01", Asset.Status.OPERANDO),
+            ("PAT-1002", "Fresadora Universal", Asset.Status.EM_MANUTENCAO),
+            ("PAT-1003", "Compressor de Ar", Asset.Status.OPERANDO),
+        ]:
+            asset, _ = Asset.objects.get_or_create(
+                plant_unit=unit,
+                code=code,
+                defaults={
+                    "name": name,
+                    "line": line,
+                    "operational_status": status,
+                    "asset_type": "equipamento",
+                },
+            )
+            assets[code] = asset
 
-    # -------------------------------------------------------------------- ordens
-    def _seed_orders(self, users: dict[str, User], plant: dict) -> None:
-        if MaintenanceOrder.objects.exists():
-            return
-
-        today = timezone.localdate()
-        analyst = users["analista"]
-        maintenance = users["manutencao"]
-        operator = users["operador"]
-
-        # Atrasada, em execução, com responsável
-        late = create_order(
-            asset=plant["compressor"],
-            title="Vazamento de óleo no compressor",
-            description="Vazamento contínuo na base do compressor; há óleo acumulado no piso.",
-            priority=OrderPriority.ALTA,
-            actor=operator,
-        )
-        transition(late, OrderStatus.OPEN, analyst, due_date=today - timedelta(days=2))
-        transition(late, OrderStatus.IN_PROGRESS, analyst)
-        late.assignee = maintenance
-        late.save(update_fields=["assignee"])
-        late.started_at = timezone.now() - timedelta(hours=6)
-        late.save(update_fields=["started_at"])
-
-        # Vencendo em 4 dias
-        soon = create_order(
-            asset=plant["motor"],
-            title="Ruído anormal no motor",
-            description="Ruído metálico intermitente acima de 1200 rpm.",
-            priority=OrderPriority.MEDIA,
-            actor=operator,
-        )
-        transition(soon, OrderStatus.OPEN, analyst, due_date=today + timedelta(days=4))
-
-        # Dentro do prazo
-        planned = create_order(
-            asset=plant["line2"].assets.first(),
-            title="Lubrificação programada da esteira",
-            description="Rotina preventiva trimestral de lubrificação dos rolamentos.",
-            priority=OrderPriority.BAIXA,
-            actor=analyst,
-            due_date=today + timedelta(days=20),
-        )
-        planned.assignee = maintenance
-        planned.save(update_fields=["assignee"])
-
-        # Solicitação pendente de aprovação
-        create_order(
-            asset=plant["motor"],
-            title="Temperatura elevada",
-            description="Sensor indica 85 °C após duas horas de operação.",
-            priority=OrderPriority.CRITICA,
-            actor=operator,
-        )
-
-        # Encerrada no prazo
-        finished = create_order(
-            asset=plant["compressor"],
-            title="Troca de filtro de ar",
-            description="Filtro saturado, substituição conforme plano de manutenção.",
-            priority=OrderPriority.MEDIA,
-            actor=analyst,
-            due_date=today - timedelta(days=1),
-        )
-        transition(finished, OrderStatus.IN_PROGRESS, analyst)
-        transition(
-            finished,
-            OrderStatus.CLOSED,
-            analyst,
-            executed_service="Filtro substituído e teste de estanqueidade realizado.",
-            hours_worked=1.5,
-            materials="Filtro de ar modelo FA-220",
-        )
-
-    # ----------------------------------------------------------------- telemetria
-    def _seed_telemetry(self, plant: dict) -> None:
-        source, _ = TelemetrySource.objects.get_or_create(
-            asset=plant["compressor"],
+        sub, _ = Asset.objects.get_or_create(
+            plant_unit=unit,
+            code="PAT-1001-MOTOR",
             defaults={
-                "topic": "cmms/uf1/usi/lm1/at-1000",
-                "variables": ["temperatura", "vibracao", "pressao"],
-                "offline_after_seconds": 300,
+                "name": "Motor principal",
+                "line": line,
+                "parent": assets["PAT-1001"],
+                "asset_type": "componente",
             },
         )
-        if source.messages.exists():
-            return
 
-        now = timezone.now()
-        for index in range(24):
-            received = now - timedelta(minutes=(24 - index) * 5)
-            payload = {
-                "temperatura": round(62 + (index % 5) * 0.8, 2),
-                "vibracao": round(2.1 + (index % 4) * 0.12, 2),
-                "pressao": round(7.4 + (index % 3) * 0.05, 2) if index % 7 else None,
-                "estado": "ligado" if index % 9 else "desligado",
-                "contador": index * 120,
-                "origem": {"gateway": "gw-01", "protocolo": "mqtt"},
-            }
-            store_message(
-                topic=source.topic,
-                raw=json.dumps(payload),
-                received_at=received,
+        if not MaintenanceOrder.objects.exists():
+            today = timezone.localdate()
+            overdue = create_request(
+                asset=assets["PAT-1002"],
+                description="Fusos com folga e ruído excessivo durante o corte.",
+                priority=MaintenanceOrder.Priority.ALTA,
+                user=users["operador"],
             )
+            transition(
+                overdue,
+                MaintenanceOrder.Status.ABERTA,
+                users["analista_manutencao"],
+                due_date=today - timedelta(days=2),
+            )
+            assign(overdue, users["manutencao"], users["analista_manutencao"])
+
+            soon = create_request(
+                asset=sub,
+                description="Motor principal aquecendo acima do normal.",
+                priority=MaintenanceOrder.Priority.CRITICA,
+                user=users["operador"],
+            )
+            transition(
+                soon,
+                MaintenanceOrder.Status.ABERTA,
+                users["analista_manutencao"],
+                due_date=today + timedelta(days=4),
+            )
+
+            future = create_request(
+                asset=assets["PAT-1001"],
+                description="Troca preventiva do fluido de corte.",
+                priority=MaintenanceOrder.Priority.MEDIA,
+                user=users["operador"],
+            )
+            transition(
+                future,
+                MaintenanceOrder.Status.ABERTA,
+                users["analista_manutencao"],
+                due_date=today + timedelta(days=15),
+            )
+
+            done = create_request(
+                asset=assets["PAT-1003"],
+                description="Substituição do filtro de ar.",
+                priority=MaintenanceOrder.Priority.BAIXA,
+                user=users["operador"],
+            )
+            transition(
+                done,
+                MaintenanceOrder.Status.ABERTA,
+                users["analista_manutencao"],
+                due_date=today - timedelta(days=1),
+            )
+            transition(done, MaintenanceOrder.Status.EM_EXECUCAO, users["manutencao"])
+            transition(
+                done,
+                MaintenanceOrder.Status.ENCERRADA,
+                users["manutencao"],
+                executed_service="Filtro substituído e sistema testado.",
+                hours_worked=1.5,
+                materials="Filtro de ar modelo FA-220",
+            )
+
+        source, _ = TelemetrySource.objects.get_or_create(
+            asset=assets["PAT-1003"],
+            defaults={
+                "topic": "senai/linha-cnc/compressor",
+                "expected_variables": ["pressao", "temperatura", "motor.rpm"],
+                "inactivity_limit_minutes": 30,
+                "description": "Compressor monitorado por gateway IIoT.",
+            },
+        )
+        if not source.messages.exists():
+            now = timezone.now()
+            for index in range(12):
+                sample = {
+                    "pressao": round(6.8 + index * 0.02, 2),
+                    "temperatura": round(68 + index * 0.4, 1),
+                    "motor": {"rpm": 1750 + index * 3},
+                    "gateway": {"rssi": -58, "firmware": "2.3.1"},
+                }
+                TelemetryMessage.objects.create(
+                    source=source,
+                    topic=source.topic,
+                    received_at=now - timedelta(minutes=55 - index * 5),
+                    payload=sample,
+                    raw_payload=json.dumps(sample),
+                    status=TelemetryMessage.Status.ACCEPTED,
+                )
+
+        self.stdout.write(self.style.SUCCESS("Ambiente de demonstração pronto."))
+        self.stdout.write("Usuários (senha entre parênteses):")
+        for email, password, role, *_ in DEMO_USERS:
+            self.stdout.write(f"  {email} ({password}) - {role}")

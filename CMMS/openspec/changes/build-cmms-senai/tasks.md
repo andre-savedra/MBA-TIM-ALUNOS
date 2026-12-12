@@ -4,7 +4,7 @@
 
 - [x] 1.1 Criar a estrutura `backend/` (projeto Django `config`, apps `accounts`, `api_keys`, `inventory`, `maintenance`, `telemetry`, `integrations`) e `frontend/` (Vue 3 + TypeScript + Vite), verificando que os dois projetos instalam dependências e sobem sem erro
 - [x] 1.2 Configurar o backend com `uv` (`pyproject.toml`, `uv.lock`) e settings por ambiente lendo `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL` e `CORS_ALLOWED_ORIGINS`, verificando que `uv run python manage.py check` passa em local apontando para SQLite
-- [x] 1.3 Implementar a seleção de banco por ambiente (SQLite local, PostgreSQL via `DATABASE_URL`) e verificar que `migrate` roda em um PostgreSQL de teste
+- [ ] 1.3 Implementar a seleção de banco por ambiente (SQLite local, PostgreSQL via `DATABASE_URL`) e verificar que `migrate` roda em um PostgreSQL de teste
 - [x] 1.4 Implementar o endpoint público `/api/v1/health` que reporta API e banco, com teste cobrindo resposta 200 com banco disponível e 503 com banco fora
 - [x] 1.5 Configurar `django-cors-headers`, `WhiteNoise` e o fallback de `index.html` para rotas do Vue Router, verificando que o build de `frontend/` é servido pelo backend em modo produção local
 - [x] 1.6 Configurar lint e formatação (`ruff` no backend, `eslint` + `vue-tsc` no frontend) e verificar que os comandos de lint passam no código inicial
@@ -97,7 +97,7 @@
 - [x] 12.3 Implementar o tratamento de payload inválido e de tópico sem ativo, gravando a ocorrência como rejeitada ou não vinculada, verificando que a ingestão continua após o erro
 - [x] 12.4 Implementar o helper `flatten_payload` que extrai variáveis do JSON sem normalizar a escrita, verificando testes com payload aninhado e com tipos mistos
 - [x] 12.5 Implementar a sinalização de "sem comunicação recente" com base no limite configurado, verificando teste de fonte inativa
-- [x] 12.6 Documentar em `docs/telemetry.md` a configuração do broker, o contrato de tópicos e o comando de ingestão, verificando que o comando documentado executa localmente contra um broker de teste
+- [ ] 12.6 Documentar em `docs/telemetry.md` a configuração do broker, o contrato de tópicos e o comando de ingestão, verificando que o comando documentado executa localmente contra um broker de teste
 
 ## 13. Backend: API de telemetria
 
@@ -150,3 +150,25 @@
 - Arquivar o change (`openspec-archive-change`) somente após todas as tarefas verificadas e o deploy de homologação aprovado.
 - Confirmar com a planta o broker MQTT e a convenção de tópicos antes do deploy em produção.
 - Confirmar com o responsável de BI o service principal do Power BI e o limite máximo de linhas do export CSV.
+
+## Notas de verificação
+
+Verificado localmente em 2026-11-28:
+
+- backend: 108 testes pytest, `manage.py check`, `ruff check`, `ruff format --check`;
+- frontend: 52 testes Vitest, `vue-tsc`, ESLint e build Vite;
+- verificação de segredos (`scripts/verify_no_secrets.py`) sem achados;
+- SPA e assets servidos pelo Django/WhiteNoise em modo produção local, com
+  fallback do Vue Router e health check 503 sem detalhes internos quando o banco
+  está indisponível;
+- smoke test ponta a ponta local (`scripts/smoke_test.py`): login, inventário,
+  ordem, dashboard, CSV, telemetria (ingestão de amostra), usuário de serviço,
+  chave de API e chamadas MCP;
+- capturas de responsividade em 375, 768 e 1440 px em `docs/screenshots/`, com
+  verificação automatizada de ausência de overflow horizontal da página.
+
+Pendências que dependem de infraestrutura externa e por isso permanecem sem
+marcação: 1.3 (migrate em PostgreSQL real — o pipeline executa), 12.6 (broker
+MQTT real da planta — o comando `--self-test` e os testes de ingestão cobrem a
+lógica), 15.4 (tenant/service principal do Power BI) e 18.1–18.5 (execução da
+pipeline, deploy e validação em homologação no Azure DevOps/Azure).

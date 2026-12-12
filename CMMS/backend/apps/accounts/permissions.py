@@ -1,96 +1,119 @@
-"""Perfis, matriz de permissões e classes de autorização do DRF."""
-
 from __future__ import annotations
 
-from rest_framework.permissions import SAFE_METHODS, BasePermission
+import logging
+from collections.abc import Iterable
 
-from apps.accounts.models import Role
+from rest_framework.permissions import BasePermission
 
-ADMIN = Role.ADMIN
-ANALISTA = Role.ANALISTA
-MANUTENCAO = Role.MANUTENCAO
-OPERADOR = Role.OPERADOR
+logger = logging.getLogger(__name__)
 
-# Capacidades de alto nível. A interface e a API consultam a mesma matriz,
-# evitando divergência entre o que aparece na tela e o que é permitido.
-CAPABILITIES: dict[str, set[str]] = {
-    "inventory.view": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "inventory.manage": {ADMIN, ANALISTA},
-    "orders.view": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "orders.create": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "orders.progress": {ADMIN, ANALISTA, MANUTENCAO},
-    "orders.assign": {ADMIN, ANALISTA},
-    "orders.close": {ADMIN, ANALISTA},
-    "orders.cancel": {ADMIN, ANALISTA},
-    "orders.reopen": {ADMIN, ANALISTA},
-    "dashboard.view": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "dashboard.export": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "telemetry.view": {ADMIN, ANALISTA, MANUTENCAO, OPERADOR},
-    "telemetry.manage": {ADMIN, ANALISTA},
-    "powerbi.view": {ADMIN, ANALISTA, MANUTENCAO},
-    "powerbi.manage": {ADMIN},
-    "admin.users": {ADMIN},
-    "admin.apikeys": {ADMIN},
-    "admin.mcp": {ADMIN},
+# Matriz declarativa: única fonte de verdade das permissões por perfil.
+ROLE_PERMISSIONS: dict[str, set[str]] = {
+    "admin": {
+        "inventory.view",
+        "inventory.manage",
+        "orders.view",
+        "orders.create",
+        "orders.transition",
+        "orders.manage",
+        "orders.assign",
+        "orders.close",
+        "orders.reopen",
+        "orders.cancel",
+        "dashboard.view",
+        "telemetry.view",
+        "telemetry.manage",
+        "reports.view",
+        "admin.users",
+        "admin.apikeys",
+        "admin.integrations",
+    },
+    "analista_manutencao": {
+        "inventory.view",
+        "inventory.manage",
+        "orders.view",
+        "orders.create",
+        "orders.transition",
+        "orders.manage",
+        "orders.assign",
+        "orders.close",
+        "orders.reopen",
+        "orders.cancel",
+        "dashboard.view",
+        "telemetry.view",
+        "telemetry.manage",
+        "reports.view",
+    },
+    "manutencao": {
+        "inventory.view",
+        "orders.view",
+        "orders.transition",
+        "orders.close",
+        "dashboard.view",
+        "telemetry.view",
+        "reports.view",
+    },
+    "operador": {
+        "inventory.view",
+        "orders.view",
+        "orders.create",
+        "dashboard.view",
+        "telemetry.view",
+        "reports.view",
+    },
 }
 
+ALL_CAPABILITIES = set().union(*ROLE_PERMISSIONS.values())
 
-def has_capability(user, capability: str) -> bool:
-    if not user or not getattr(user, "is_authenticated", False):
+
+def has_capability(user, capability: str) -> bool:  # noqa: ANN001
+    if not getattr(user, "is_authenticated", False):
         return False
     if not getattr(user, "is_active", False):
         return False
-    return user.role in CAPABILITIES.get(capability, set())
+    role = getattr(user, "role", "")
+    if role not in ROLE_PERMISSIONS:
+        logger.warning(
+            "Acesso negado: usuário %s sem perfil válido (role=%r) tentou %s",
+            getattr(user, "pk", None),
+            role,
+            capability,
+        )
+        return False
+    return capability in ROLE_PERMISSIONS[role]
 
 
-def capabilities_for(user) -> list[str]:
-    return sorted(cap for cap in CAPABILITIES if has_capability(user, cap))
+def capabilities_for(user) -> Iterable[str]:  # noqa: ANN001
+    return ROLE_PERMISSIONS.get(getattr(user, "role", ""), set())
 
 
-class CapabilityPermission(BasePermission):
-    """Permissão baseada em uma capacidade; configure ``capability`` na subclasse."""
+class IsAdmin(BasePermission):
+    message = "Apenas administradores podem executar esta operação."
 
-    capability: str = ""
-    message = "Você não tem permissão para executar esta operação."
+    def has_permission(self, request, view) -> bool:  # noqa: ANN001, ARG002
+        return has_capability(request.user, "admin.users")
 
-    def has_permission(self, request, view) -> bool:
-        capability = getattr(view, "capability", None) or self.capability
-        if not capability:
-            return bool(request.user and request.user.is_authenticated)
-        if request.method in SAFE_METHODS and getattr(view, "safe_capability", None):
-            capability = view.safe_capability
+
+class HasCapability(BasePermission):
+    """Permissão parametrizada por capacidade declarada na view."""
+
+    message = "Seu perfil não possui permissão para esta operação."
+
+    def has_permission(self, request, view) -> bool:  # noqa: ANN001
+        capability = getattr(view, "required_capability", None)
+        if capability is None:
+            return True
         return has_capability(request.user, capability)
 
 
-class IsAdminRole(BasePermission):
-    message = "Apenas administradores podem executar esta operação."
+def require_capability(capability: str):
+    """Fábrica de classes de permissão para uso direto em ``permission_classes``."""
 
-    def has_permission(self, request, view) -> bool:
-        return bool(
-            request.user and request.user.is_authenticated and request.user.is_admin_role
-        )
+    class _CapabilityPermission(BasePermission):
+        message = "Seu perfil não possui permissão para esta operação."
 
+        def has_permission(self, request, view) -> bool:  # noqa: ANN001, ARG002
+            return has_capability(request.user, capability)
 
-class IsAnalystRole(BasePermission):
-    """Administrador ou analista de manutenção."""
-
-    message = "Apenas analistas de manutenção podem executar esta operação."
-
-    def has_permission(self, request, view) -> bool:
-        return bool(
-            request.user and request.user.is_authenticated and request.user.is_analyst_role
-        )
-
-
-class IsMaintenanceOrHigher(BasePermission):
-    """Administrador, analista ou manutenção."""
-
-    message = "Apenas a equipe de manutenção pode executar esta operação."
-
-    def has_permission(self, request, view) -> bool:
-        role = getattr(request.user, "role", None)
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and role in {ADMIN, ANALISTA, MANUTENCAO}
-        )
+    _CapabilityPermission.__name__ = f"Has_{capability.replace('.', '_')}"
+    return _CapabilityPermission

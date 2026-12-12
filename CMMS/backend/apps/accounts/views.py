@@ -1,119 +1,60 @@
-"""Endpoints de autenticação e administração de usuários."""
-
 from __future__ import annotations
 
-from django.conf import settings
-from django.db.models import Q
+from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Role, User
-from apps.accounts.permissions import IsAdminRole, IsAnalystRole
+from apps.accounts.jwt import (  # noqa: F401 (reexportado para config.urls)
+    CookieTokenObtainPairView,
+    CookieTokenRefreshView,
+    LogoutView,
+)
+from apps.accounts.permissions import (
+    ROLE_PERMISSIONS,
+    HasCapability,
+    IsAdmin,
+    capabilities_for,
+)
 from apps.accounts.serializers import (
-    LoginSerializer,
-    SetPasswordSerializer,
-    UserCreateSerializer,
-    UserProfileSerializer,
+    ChangePasswordSerializer,
+    ResetPasswordSerializer,
+    UserAdminWriteSerializer,
     UserSerializer,
-    UserUpdateSerializer,
-)
-from apps.accounts.services import (
-    clear_refresh_cookie,
-    deactivate_user,
-    issue_tokens,
-    rotate_refresh_token,
-    set_refresh_cookie,
 )
 
-
-class LoginView(APIView):
-    """Autentica por e-mail/senha e entrega o refresh em cookie httpOnly."""
-
-    permission_classes = [AllowAny]
-    authentication_classes: list = []
-
-    def post(self, request):
-        serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        user = serializer.validated_data["user"]
-        refresh, access = issue_tokens(user)
-        response = Response({"access": str(access), "user": UserSerializer(user).data})
-        set_refresh_cookie(response, refresh)
-        return response
-
-
-class RefreshView(APIView):
-    """Renova o token de acesso a partir do cookie (ou do corpo, para terceiros)."""
-
-    permission_classes = [AllowAny]
-    authentication_classes: list = []
-
-    def post(self, request):
-        raw_token = request.COOKIES.get(settings.REFRESH_COOKIE_NAME) or request.data.get(
-            "refresh"
-        )
-        if not raw_token:
-            return Response(
-                {"detail": "Token de renovação ausente."}, status=status.HTTP_401_UNAUTHORIZED
-            )
-        refresh, access, user = rotate_refresh_token(raw_token)
-        response = Response({"access": str(access), "user": UserSerializer(user).data})
-        set_refresh_cookie(response, refresh)
-        return response
-
-
-class LogoutView(APIView):
-    """Revoga o token de renovação corrente e remove o cookie."""
-
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        raw_token = request.COOKIES.get(settings.REFRESH_COOKIE_NAME) or request.data.get(
-            "refresh"
-        )
-        if raw_token:
-            from apps.accounts.services import block_refresh_token
-
-            block_refresh_token(raw_token, user=request.user, reason="logout")
-        response = Response(status=status.HTTP_204_NO_CONTENT)
-        clear_refresh_cookie(response)
-        return response
+User = get_user_model()
 
 
 class MeView(APIView):
-    """Dados do usuário autenticado."""
-
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
-        return Response(UserSerializer(request.user).data)
-
-    def patch(self, request):
-        serializer = UserProfileSerializer(request.user, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+    def get(self, request):  # noqa: ANN001
+        data = UserSerializer(request.user).data
+        data["permissions"] = sorted(capabilities_for(request.user))
+        return Response(data)
 
 
-class AssignableUsersView(APIView):
-    """Usuários que podem receber ordens (visão de analista/manutenção)."""
+class UserDirectoryView(APIView):
+    """Lista enxuta de usuários elegíveis para atribuição de ordens."""
 
-    permission_classes = [IsAnalystRole]
+    permission_classes = [IsAuthenticated, HasCapability]
+    required_capability = "orders.assign"
 
-    def get(self, request):
+    def get(self, request):  # noqa: ANN001
         users = User.objects.filter(
             is_active=True,
-            role__in=[Role.MANUTENCAO, Role.ANALISTA, Role.ADMIN],
+            role__in=["manutencao", "analista_manutencao", "admin"],
         ).order_by("first_name", "email")
         return Response(
             [
                 {
-                    "id": user.id,
+                    "id": str(user.pk),
                     "email": user.email,
-                    "full_name": user.full_name,
+                    "display_name": user.display_name,
                     "role": user.role,
                 }
                 for user in users
@@ -121,60 +62,83 @@ class AssignableUsersView(APIView):
         )
 
 
-class AdminUserViewSet(viewsets.ModelViewSet):
-    """CRUD administrativo de usuários (somente perfil admin)."""
+class PermissionsMatrixView(APIView):
+    permission_classes = [IsAuthenticated]
 
-    permission_classes = [IsAdminRole]
-    search_fields = ["email", "first_name", "last_name"]
+    def get(self, request):  # noqa: ANN001
+        return Response(
+            {
+                "role": request.user.role,
+                "permissions": sorted(capabilities_for(request.user)),
+                "matrix": {role: sorted(caps) for role, caps in ROLE_PERMISSIONS.items()},
+            }
+        )
 
-    def get_queryset(self):
-        queryset = User.objects.all().order_by("first_name", "email")
-        role = self.request.query_params.get("role")
-        if role:
-            queryset = queryset.filter(role=role)
-        is_active = self.request.query_params.get("is_active")
-        if is_active in {"true", "false"}:
-            queryset = queryset.filter(is_active=is_active == "true")
-        search = self.request.query_params.get("search")
-        if search:
-            queryset = queryset.filter(
-                Q(email__icontains=search)
-                | Q(first_name__icontains=search)
-                | Q(last_name__icontains=search)
-            )
-        return queryset
 
-    def get_serializer_class(self):
-        if self.action == "create":
-            return UserCreateSerializer
-        if self.action in {"update", "partial_update"}:
-            return UserUpdateSerializer
-        return UserSerializer
+class UserViewSet(viewsets.ModelViewSet):
+    """Administração de usuários, restrita ao perfil admin."""
 
-    def destroy(self, request, *args, **kwargs):
-        user = self.get_object()
-        if user == request.user:
-            return Response(
-                {"detail": "Você não pode desativar a própria conta."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        deactivate_user(user, actor=request.user)
+    queryset = User.objects.all().order_by("first_name", "email")
+    serializer_class = UserAdminWriteSerializer
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "post", "patch", "put", "delete", "head", "options"]
+
+    def get_serializer_class(self):  # noqa: ANN201
+        if self.action == "list" or self.action == "retrieve":
+            return UserSerializer
+        return UserAdminWriteSerializer
+
+    def perform_update(self, serializer):
+        was_active = serializer.instance.is_active
+        user = serializer.save()
+        if was_active and not user.is_active:
+            _deactivate(user, actor=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):  # noqa: ANN002, ANN003
+        instance = self.get_object()
+        _deactivate(instance, actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["post"], url_path="set-password")
-    def set_password(self, request, pk=None):
+    @action(detail=True, methods=["post"], url_path="reset-password")
+    def reset_password(self, request, pk=None):  # noqa: ANN001
         user = self.get_object()
-        serializer = SetPasswordSerializer(
-            data=request.data, context={"user": user, "request": request}
-        )
+        serializer = ResetPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        return Response({"detail": "Senha atualizada."})
+        user.set_password(serializer.validated_data["password"])
+        user.tokens_invalidated_at = timezone.now()
+        user.save(update_fields=["password", "tokens_invalidated_at"])
+        return Response({"detail": "Senha redefinida."})
 
-    @action(detail=True, methods=["post"], url_path="activate")
-    def activate(self, request, pk=None):
+    @action(detail=True, methods=["post"], url_path="deactivate")
+    def deactivate(self, request, pk=None):  # noqa: ANN001
         user = self.get_object()
-        user.is_active = True
-        user.save(update_fields=["is_active"])
+        _deactivate(user, actor=request.user)
         return Response(UserSerializer(user).data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):  # noqa: ANN001
+        serializer = ChangePasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(serializer.validated_data["current_password"]):
+            return Response(
+                {"detail": "Senha atual incorreta."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.tokens_invalidated_at = timezone.now()
+        request.user.save(update_fields=["password", "tokens_invalidated_at"])
+        return Response({"detail": "Senha alterada."})
+
+
+def _deactivate(user, actor) -> None:  # noqa: ANN001
+    if not user.is_active:
+        return
+    user.is_active = False
+    user.tokens_invalidated_at = timezone.now()
+    user.save(update_fields=["is_active", "tokens_invalidated_at"])
+    # Import tardio evita ciclo entre apps.
+    from apps.maintenance.services import mark_assignee_inactive
+
+    mark_assignee_inactive(user, actor)

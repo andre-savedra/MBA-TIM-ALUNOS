@@ -1,5 +1,5 @@
-import { api } from './client'
-import type { OrderDetail, OrderListResponse, OrderSummary } from '@/types/models'
+import { http } from './http'
+import type { Order, OrderListResponse, OrderSummary } from './types'
 
 export interface OrderFilters {
   plant_unit?: string
@@ -11,81 +11,74 @@ export interface OrderFilters {
   assignee?: string
   due_from?: string
   due_to?: string
-  closed_from?: string
-  closed_to?: string
   search?: string
-  ordering?: string
   page?: number
   page_size?: number
+  ordering?: string
 }
 
-export interface SummaryResponse extends OrderListResponse {
-  summary: OrderSummary
-}
-
-export async function listOrders(params: OrderFilters): Promise<SummaryResponse> {
-  const { data } = await api.get<SummaryResponse>('/orders/', { params })
+export async function listOrders(params: OrderFilters): Promise<OrderListResponse> {
+  const { data } = await http.get<OrderListResponse>('/orders/', { params })
   return data
 }
 
-export async function getOrder(id: number | string): Promise<OrderDetail> {
-  const { data } = await api.get<OrderDetail>(`/orders/${id}/`)
+export async function getOrder(id: string): Promise<Order> {
+  const { data } = await http.get<Order>(`/orders/${id}/`)
   return data
 }
 
-export async function createOrder(payload: {
+export interface CreateOrderPayload {
   asset: string
-  title: string
   description: string
   priority: string
   due_date?: string | null
-}): Promise<OrderDetail> {
-  const { data } = await api.post<OrderDetail>('/orders/', payload)
+  status?: 'solicitada' | 'aberta'
+}
+
+export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
+  const { data } = await http.post<Order>('/orders/', payload)
   return data
 }
 
-export async function approveOrder(id: number, payload: { due_date?: string; priority?: string } = {}) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/approve/`, payload)
+export type OrderAction = 'approve' | 'start' | 'close' | 'cancel' | 'reopen' | 'assign'
+
+export async function orderAction(
+  id: string,
+  action: OrderAction,
+  payload: Record<string, unknown> = {},
+): Promise<Order> {
+  const { data } = await http.post<Order>(`/orders/${id}/${action}/`, payload)
   return data
 }
 
-export async function startOrder(id: number) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/start/`)
+export async function updateOrder(
+  id: string,
+  payload: Record<string, unknown>,
+): Promise<Order> {
+  const { data } = await http.patch<Order>(`/orders/${id}/`, payload)
   return data
 }
 
-export async function closeOrder(
-  id: number,
-  payload: { executed_service: string; hours_worked?: number | null; materials?: string },
-) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/close/`, payload)
+export async function getSummary(params: OrderFilters): Promise<OrderSummary> {
+  const { data } = await http.get<OrderSummary>('/orders/summary/', { params })
   return data
 }
 
-export async function cancelOrder(id: number, reason: string) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/cancel/`, { reason })
-  return data
-}
-
-export async function reopenOrder(id: number, due_date?: string) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/reopen/`, { due_date })
-  return data
-}
-
-export async function assignOrder(id: number, assignee: number | null) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/assign/`, { assignee })
-  return data
-}
-
-export async function claimOrder(id: number) {
-  const { data } = await api.post<OrderDetail>(`/orders/${id}/claim/`)
-  return data
-}
-
-export async function downloadOrdersCsv(params: OrderFilters): Promise<Blob> {
-  const { data } = await api.get('/orders/export/', {
+export async function exportOrders(params: OrderFilters): Promise<Blob> {
+  const { data } = await http.get<Blob>('/orders/export/', {
     params,
     responseType: 'blob',
   })
-  return data as Blob
+  return data
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }

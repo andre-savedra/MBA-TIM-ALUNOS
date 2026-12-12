@@ -1,101 +1,146 @@
 # API de telemetria
 
-Base: `/api/v1/telemetry/`. Escopo de chave de API: `telemetry:read`.
-
-## Configuração da conexão MQTT
-
-A conexão do broker é configurada em `GET/PATCH /api/v1/mqtt/settings/` (somente perfil
-`admin`). Campos: `enabled`, `broker_url` (`ws://`, `wss://`, `mqtt://`, `mqtts://`),
-`username`, `password` (apenas escrita), `topic_filter`, `qos`. A resposta traz
-`connection_status`, `last_error`, `last_connected_at` e `last_message_at`.
-
-## Endpoints
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| GET/POST | `/telemetry/sources/` | Fontes IIoT (`?communication=online|offline`, `?asset=`, `?search=`) |
-| GET/PATCH | `/telemetry/sources/{id}/` | Detalhe/edição da fonte |
-| GET | `/telemetry/sources/{id}/latest/` | Últimas mensagens e payload atual (`?since=`, `?limit=`) |
-| GET | `/telemetry/sources/{id}/messages/` | Histórico (`?start=`, `?end=`, `?page=`) |
-| GET | `/telemetry/sources/{id}/series/` | Série de uma variável (`?variable=`, `?start=`, `?end=`) |
-| GET | `/telemetry/sources/{id}/export/` | Download JSON das mensagens do período |
-
-Datas aceitam ISO 8601 (`2026-11-28T10:00:00-03:00`). `start` posterior a `end` retorna `400`.
-
-## Exemplos
+Base: `http://127.0.0.1:8000/api/v1`. Leitura: `telemetry.view` / escopo
+`telemetry:read`. Gestão de fontes: `telemetry.manage` / `telemetry:write`.
 
 ```bash
-# Últimas mensagens (polling a cada 5 s)
-curl "http://127.0.0.1:8000/api/v1/telemetry/sources/1/latest/" -H "Authorization: Bearer $ACCESS"
+BASE=http://127.0.0.1:8000/api/v1
+AUTH="Authorization: Bearer <access token>"
+```
 
-# Histórico do período
-curl "http://127.0.0.1:8000/api/v1/telemetry/sources/1/messages/?start=2026-11-01T00:00:00-03:00&end=2026-11-28T23:59:59-03:00" \
-  -H "Authorization: Bearer $ACCESS"
+## Fontes conectadas
+
+```bash
+# Agrupado para a tela de dados de produção
+curl -s "$BASE/telemetry/sources/?grouped=true" -H "$AUTH"
+
+# Lista paginada simples
+curl -s "$BASE/telemetry/sources/?page=1&page_size=20" -H "$AUTH"
+```
+
+Resposta agrupada:
+
+```json
+{
+  "connected": [
+    {
+      "id": "…",
+      "asset_name": "Compressor de Ar",
+      "topic": "senai/linha-cnc/compressor",
+      "connected": true,
+      "last_message_at": "2026-11-28T10:00:00-03:00"
+    }
+  ],
+  "disconnected": [],
+  "assets_without_source": [],
+  "counts": {"connected": 1, "disconnected": 0, "without_source": 0}
+}
+```
+
+`connected` é calculado comparando o último recebimento com
+`inactivity_limit_minutes` da fonte.
+
+## Cadastrar fonte IIoT
+
+```bash
+curl -s -X POST "$BASE/telemetry/sources/" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "asset": "<uuid-do-ativo>",
+    "topic": "senai/linha-cnc/compressor",
+    "expected_variables": ["pressao", "temperatura", "motor.rpm"],
+    "inactivity_limit_minutes": 30,
+    "description": "Gateway IIoT do compressor"
+  }'
+```
+
+Tópicos aceitam curingas MQTT `+` e `#` (ex.: `senai/+/compressor`).
+
+## Tempo real (polling)
+
+```bash
+# Últimas mensagens; use `since` para polling incremental
+curl -s "$BASE/telemetry/sources/<uuid>/latest/?since=2026-11-28T09:59:00-03:00" -H "$AUTH"
+```
+
+Resposta inclui `latest_payload`, `last_received_at`, `connected` e
+`has_recent_data`. Sem mensagens, `messages: []`, `latest_payload: null`.
+
+## Histórico com filtro de datas
+
+```bash
+curl -s "$BASE/telemetry/sources/<uuid>/messages/?start=2026-11-01&end=2026-11-28&page=1&page_size=20" -H "$AUTH"
+```
+
+- `start`/`end` aceitam `AAAA-MM-DD` ou ISO 8601. Data final sem hora inclui o
+  dia inteiro.
+- `start > end` responde `400`.
+- Período sem dados responde `200` com `count: 0`, `empty: true` e mensagem.
+- Ordem decrescente de `received_at`.
+
+Cada item preserva `payload` (JSON original), `raw_payload`, `topic`,
+`received_at`, `status` (`accepted`/`rejected`/`unlinked`) e `error`.
+
+## Variáveis e séries
+
+```bash
+# Variáveis detectadas no período (numéricas e textuais)
+curl -s "$BASE/telemetry/sources/<uuid>/variables/?start=2026-11-01&end=2026-11-28" -H "$AUTH"
 
 # Série de uma variável numérica
-curl "http://127.0.0.1:8000/api/v1/telemetry/sources/1/series/?variable=temperatura" \
-  -H "Authorization: Bearer $ACCESS"
+curl -s "$BASE/telemetry/sources/<uuid>/series/?variable=motor.rpm&start=2026-11-01&end=2026-11-28" -H "$AUTH"
 ```
 
-Resposta de `series/`:
+Resposta da série:
 
 ```json
 {
-  "variable": "temperatura",
-  "start": "2026-11-27T10:00:00-03:00",
-  "end": "2026-11-28T10:00:00-03:00",
-  "numeric_variables": ["pressao", "temperatura", "vibracao"],
+  "variable": "motor.rpm",
+  "numeric": true,
   "points": [
-    {"timestamp": "2026-11-28T09:50:00-03:00", "value": 62.5},
-    {"timestamp": "2026-11-28T09:55:00-03:00", "value": null},
-    {"timestamp": "2026-11-28T10:00:00-03:00", "value": 63.2}
-  ]
+    {"timestamp": "2026-11-28T09:55:00-03:00", "value": 1750},
+    {"timestamp": "2026-11-28T10:00:00-03:00", "value": null},
+    {"timestamp": "2026-11-28T10:05:00-03:00", "value": 1756}
+  ],
+  "gaps": 1
 }
 ```
 
-`value: null` representa mensagem sem a variável (lacuna preservada, sem interpolação).
+Lacunas são `null` (nunca interpoladas). Variável textual retorna
+`numeric: false`, `points: []` e uma mensagem explicativa. Sem `variable`,
+responde `400` listando as variáveis disponíveis.
 
-## Mensagens
 
-Cada item de `messages/` traz o payload **original**:
+## Configuração do broker MQTT (ADMIN)
 
-```json
-{
-  "id": 42,
-  "topic": "cmms/uf1/usi/lm1/at-1000",
-  "payload": {"temperatura": 63.2, "origem": {"gateway": "gw-01"}},
-  "raw_payload": "{\"temperatura\": 63.2, ...}",
-  "received_at": "2026-11-28T10:00:00-03:00",
-  "status": "accepted",
-  "error": "",
-  "flat": {"temperatura": 63.2, "origem.gateway": "gw-01"}
-}
+```bash
+# Ler configuração e status (a senha nunca é retornada)
+curl -s "$BASE/integrations/mqtt/settings/" -H "$AUTH"
+
+# Salvar URL WebSocket, usuário, senha e tópicos
+curl -s -X PATCH "$BASE/integrations/mqtt/settings/" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "enabled": true,
+    "url": "ws://broker.exemplo:80/mqtt",
+    "username": "usuario",
+    "password": "<senha>",
+    "client_id": "cmms-senai-web",
+    "keepalive": 60,
+    "qos": 0,
+    "extra_topics": ["fabrica/+/status"]
+  }'
+
+# Solicitar reconexão/teste; acompanhe o status
+curl -s -X POST "$BASE/integrations/mqtt/test/" -H "$AUTH"
+curl -s "$BASE/integrations/mqtt/status/" -H "$AUTH"
 ```
 
-`status`: `accepted` (fonte encontrada), `unlinked` (tópico sem fonte) ou `rejected` (payload
-não é JSON válido; o conteúdo bruto é preservado em `raw_payload`).
-
-## Exportação JSON
-
-```
-GET /api/v1/telemetry/sources/{id}/export/?start=…&end=…
-```
-
-Responde como anexo (`Content-Disposition: attachment`) com:
-
-```json
-{
-  "exported_at": "2026-11-28T13:00:00-03:00",
-  "source": {"id": 7, "asset": "AT-1000", "asset_name": "Compressor principal", "topic": "cmms/uf1/usi/lm1/at-1000"},
-  "range": {"start": "2026-11-28T00:00:00-03:00", "end": "2026-11-28T13:00:00-03:00"},
-  "count": 2,
-  "total": 2,
-  "truncated": false,
-  "messages": [
-    {"id": 1, "topic": "cmms/uf1/usi/lm1/at-1000", "received_at": "2026-11-28T10:00:00-03:00", "status": "accepted", "payload": {"temperatura": 63.2}}
-  ]
-}
-```
-
-O limite por arquivo é de 5 000 mensagens; quando houver mais, `truncated` vem `true` e
-`total` informa o total real do período.
+- `settings` exige `admin.integrations`; `status` exige `telemetry.view`.
+- A senha é criptografada no banco e nunca aparece em respostas/logs.
+- A URL aceita `ws://`, `wss://`, `mqtt://` e `mqtts://`; o caminho padrão
+  WebSocket é `/mqtt`.
+- Habilitar sem URL retorna `400`. Tópicos podem ser cadastrados depois; o
+  worker reconecta/assina assim que a fonte do ativo for criada.
+- O worker do backend assina os tópicos e grava as mensagens; a tela de
+  **Monitoramento** consome `latest`, `variables` e `series`.

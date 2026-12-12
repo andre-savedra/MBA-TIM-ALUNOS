@@ -1,61 +1,116 @@
-import { api } from './client'
-import type { TelemetryLatest, TelemetryMessage, TelemetrySeries, TelemetrySource } from '@/types/models'
+import { http } from './http'
+import type {
+  Paginated,
+  SeriesResponse,
+  TelemetryGrouped,
+  TelemetryMessage,
+  TelemetrySource,
+} from './types'
 
-export interface TelemetryListParams {
-  communication?: 'online' | 'offline'
-  asset?: string
-  search?: string
-  page?: number
-  page_size?: number
-}
-
-export async function listSources(
-  params: TelemetryListParams = {},
-): Promise<{ count: number; results: TelemetrySource[] }> {
-  const { data } = await api.get('/telemetry/sources/', { params: { page_size: 100, ...params } })
+export async function fetchSourcesGrouped(): Promise<TelemetryGrouped> {
+  const { data } = await http.get<TelemetryGrouped>('/telemetry/sources/', {
+    params: { grouped: 'true' },
+  })
   return data
 }
 
-export async function createSource(payload: {
+export async function fetchSource(id: string): Promise<TelemetrySource> {
+  const { data } = await http.get<TelemetrySource>(`/telemetry/sources/${id}/`)
+  return data
+}
+
+export interface LatestResponse {
+  source: string
+  asset: string
+  connected: boolean
+  last_received_at: string | null
+  has_recent_data: boolean
+  messages: TelemetryMessage[]
+  latest_payload: Record<string, unknown> | null
+  count: number
+}
+
+export async function fetchLatest(id: string, since?: string): Promise<LatestResponse> {
+  const { data } = await http.get<LatestResponse>(`/telemetry/sources/${id}/latest/`, {
+    params: since ? { since } : {},
+  })
+  return data
+}
+
+export interface HistoryResponse {
+  count: number
+  page: number
+  page_size: number
+  results: TelemetryMessage[]
+  empty: boolean
+  empty_message: string
+}
+
+export async function fetchHistory(
+  id: string,
+  params: { start?: string; end?: string; page?: number; page_size?: number },
+): Promise<HistoryResponse> {
+  const { data } = await http.get<HistoryResponse>(`/telemetry/sources/${id}/messages/`, {
+    params,
+  })
+  return data
+}
+
+export interface VariablesResponse {
+  variables: Array<{ name: string; numeric: boolean; count: number }>
+}
+
+export async function fetchVariables(
+  id: string,
+  params: { start?: string; end?: string } = {},
+): Promise<VariablesResponse> {
+  const { data } = await http.get<VariablesResponse>(`/telemetry/sources/${id}/variables/`, {
+    params,
+  })
+  return data
+}
+
+export async function fetchSeries(
+  id: string,
+  variable: string,
+  params: { start?: string; end?: string } = {},
+): Promise<SeriesResponse> {
+  const { data } = await http.get<SeriesResponse>(`/telemetry/sources/${id}/series/`, {
+    params: { variable, ...params },
+  })
+  return data
+}
+
+export type { Paginated }
+
+
+export interface TelemetrySourcePayload {
   asset: string
   topic: string
-  variables: string[]
-  offline_after_seconds?: number
-}): Promise<TelemetrySource> {
-  const { data } = await api.post<TelemetrySource>('/telemetry/sources/', payload)
-  return data
+  expected_variables: string[]
+  inactivity_limit_minutes: number
+  is_active: boolean
+  description: string
 }
 
-export async function latest(sourceId: number, since?: string): Promise<TelemetryLatest> {
-  const { data } = await api.get<TelemetryLatest>(`/telemetry/sources/${sourceId}/latest/`, {
-    params: since ? { since } : undefined,
+export async function listSourcesForAsset(assetId: string): Promise<TelemetrySource[]> {
+  const { data } = await http.get<Paginated<TelemetrySource>>('/telemetry/sources/', {
+    params: { asset: assetId, include_inactive: 'true', page_size: 10 },
   })
+  return data.results
+}
+
+export async function createTelemetrySource(
+  payload: TelemetrySourcePayload,
+): Promise<TelemetrySource> {
+  const { data } = await http.post<TelemetrySource>('/telemetry/sources/', payload)
   return data
 }
 
-export async function messages(
-  sourceId: number,
-  params: { start?: string; end?: string; page?: number; page_size?: number } = {},
-): Promise<{ count: number; results: TelemetryMessage[]; range: { start: string | null; end: string | null } }> {
-  const { data } = await api.get(`/telemetry/sources/${sourceId}/messages/`, { params })
+export async function updateTelemetrySource(
+  id: string,
+  payload: Partial<TelemetrySourcePayload>,
+): Promise<TelemetrySource> {
+  const { data } = await http.patch<TelemetrySource>(`/telemetry/sources/${id}/`, payload)
   return data
-}
-
-export async function series(
-  sourceId: number,
-  params: { variable: string; start?: string; end?: string },
-): Promise<TelemetrySeries> {
-  const { data } = await api.get<TelemetrySeries>(`/telemetry/sources/${sourceId}/series/`, { params })
-  return data
-}
-
-export async function exportTelemetry(
-  sourceId: number,
-  params: { start?: string; end?: string } = {},
-): Promise<Blob> {
-  const { data } = await api.get(`/telemetry/sources/${sourceId}/export/`, {
-    params,
-    responseType: 'blob',
-  })
-  return data as Blob
 }

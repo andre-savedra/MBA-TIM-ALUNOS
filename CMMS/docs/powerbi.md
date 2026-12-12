@@ -1,52 +1,83 @@
 # Integração com Power BI
 
-Os relatórios gerenciais são incorporados à aplicação com **embed token** gerado no backend.
-Nenhum segredo do Power BI chega ao navegador.
+## Modelo de segurança
 
-## Variáveis de ambiente
+O navegador **nunca** recebe `client_secret` nem token de aplicativo. O backend:
 
-| Variável | Descrição |
-| --- | --- |
-| `POWERBI_TENANT_ID` | tenant do Azure AD |
-| `POWERBI_CLIENT_ID` | app registration (service principal) |
-| `POWERBI_CLIENT_SECRET` | segredo do app registration |
-| `POWERBI_API_URL` | padrão `https://api.powerbi.com/v1.0/myorg` |
-| `POWERBI_AUTHORITY_URL` | padrão `https://login.microsoftonline.com` |
+1. valida o perfil do usuário e a permissão do relatório;
+2. obtém um token de aplicativo via client credentials (service principal);
+3. chama `GenerateToken` na API do Power BI;
+4. devolve somente `embed_url`, `embed_token` e `expiration`.
 
-Sem as três primeiras, a seção de relatórios fica indisponível e a API responde `503` com
-mensagem amigável — o restante do CMMS continua funcionando.
+Tokens ficam em cache em memória abaixo da expiração.
 
-## Preparar o tenant
+## Configuração no Azure AD / Power BI
 
-1. Crie um app registration no Azure AD e um segredo de cliente.
-2. No Power BI, habilite o acesso da entidade de serviço nas configurações do tenant
-   (*Developer settings → Allow service principals to use Power BI APIs*).
-3. Adicione a entidade de serviço como **membro ou administrador** do workspace dos relatórios.
-4. Conceda as permissões de API do Power BI necessárias (`.default` do
-   `https://analysis.windows.net/powerbi/api`).
-5. Cadastre o relatório no CMMS (tela Administração → Power BI) informando `workspace_id`
-   e `report_id`, ambos obtidos na URL do relatório no Power BI Service.
+1. Registre um aplicativo no Microsoft Entra ID e crie um segredo de cliente.
+2. No Power BI, habilite **“Allow service principals to use Power BI APIs”** nas
+   configurações do locatário (admin do Power BI).
+3. Adicione o service principal como **membro** (ou admin) do workspace que
+   contém os relatórios.
+4. Conceda as permissões de API necessárias para leitura de relatórios e geração
+   de embed token (ex.: `Report.Read.All`; ajuste conforme RLS/datasets).
+5. Copie `tenant_id`, `client_id`, `workspace_id` e `report_id`.
 
-## Como funciona
+Variáveis (nunca versionadas):
 
-1. `POST /api/v1/powerbi/reports/{id}/embed-token/` valida o perfil do usuário.
-2. O backend obtém um token de aplicativo (client credentials) e chama
-   `GenerateToken` no workspace/relatório — ambos com cache em memória abaixo da expiração.
-3. A resposta contém apenas `embed_url`, `embed_token`, `expiration`, `report_id` e
-   `workspace_id`.
-4. O frontend incorpora o relatório com `powerbi-client`.
+```dotenv
+POWERBI_TENANT_ID=<tenant-id>
+POWERBI_CLIENT_ID=<client-id>
+POWERBI_CLIENT_SECRET=<segredo-do-app>
+POWERBI_WORKSPACE_ID=<workspace-id-padrao>
+POWERBI_API_BASE=https://api.powerbi.com/v1.0/myorg
+POWERBI_AUTHORITY=https://login.microsoftonline.com
+```
 
-## Permissões
+## Cadastro dos relatórios
 
-`PowerBiReport.allowed_roles` lista os perfis autorizados. Lista vazia significa **todos os
-perfis com capacidade `powerbi.view`** (admin, analista e manutenção). O operador não acessa a
-seção de relatórios.
+No CMMS, **Administração > Relatórios Power BI**:
 
-## Falhas previstas
+- `name`: nome exibido;
+- `workspace_id`: workspace do relatório;
+- `report_id`: id do relatório no Power BI;
+- `authorized_roles`: perfis que podem visualizar;
+- `is_active`: permite esconder sem excluir.
 
-| Situação | Comportamento |
-| --- | --- |
-| Credenciais ausentes | `503` com orientação para configurar |
-| Relatório indisponível no Power BI | `502`; a tela mostra aviso e link direto |
-| Perfil sem acesso | `403`, nenhum token é gerado |
-| Token expirado | o frontend solicita novo token ao reabrir o relatório |
+A API nega listagem/incorporação para perfis não autorizados (`403`).
+
+## Fluxo de incorporação
+
+```
+POST /api/v1/powerbi/reports/{id}/embed-token
+Authorization: Bearer <access token>
+```
+
+`200`:
+
+```json
+{
+  "embed_url": "https://app.powerbi.com/reportEmbed?reportId=…&groupId=…",
+  "embed_token": "…",
+  "expiration": "2026-11-28T12:30:00+00:00"
+}
+```
+
+- `401` sem autenticação;
+- `403` perfil sem permissão;
+- `503` credenciais não configuradas (mensagem amigável, sem detalhes técnicos);
+- `502` Power BI indisponível/recusou o token (frontend oferece link direto);
+- `409` relatório inativo.
+
+O frontend usa `powerbi-client` e permite tela cheia em dispositivos móveis.
+
+## Verificação em homologação
+
+A geração real de token depende de um tenant e de um service principal com
+licença/permissões. Em ambiente sem essas credenciais a seção exibe
+indisponibilidade e o restante do CMMS continua funcionando. Para validar em
+homologação, configure as variáveis acima e abra um relatório autorizado; a
+resposta esperada é `200` com os três campos e o relatório renderizado.
+
+> Esta verificação externa não foi executada no ambiente de desenvolvimento
+> local; os testes automatizados cobrem sucesso, 401, 403, 404, 502 e 503 com
+> respostas simuladas da API do Power BI.

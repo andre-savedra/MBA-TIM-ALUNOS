@@ -1,16 +1,37 @@
-"""Serializers das ordens de manutenção."""
-
 from __future__ import annotations
 
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from apps.inventory.models import Asset
-from apps.maintenance.models import MaintenanceOrder, OrderEvent, OrderPriority
-from apps.maintenance.services import create_order, deadline_state_for
+from apps.maintenance.models import MaintenanceOrder, OrderEvent
+
+User = get_user_model()
+
+
+class AssetSummarySerializer(serializers.ModelSerializer):
+    plant_unit_name = serializers.CharField(source="plant_unit.name", read_only=True)
+    line_name = serializers.CharField(source="line.name", read_only=True)
+    department_name = serializers.CharField(source="department.name", read_only=True)
+
+    class Meta:
+        model = Asset
+        fields = (
+            "id",
+            "name",
+            "code",
+            "path",
+            "plant_unit",
+            "plant_unit_name",
+            "department_name",
+            "line",
+            "line_name",
+            "operational_status",
+        )
 
 
 class OrderEventSerializer(serializers.ModelSerializer):
-    actor_name = serializers.CharField(source="actor.full_name", read_only=True, default=None)
+    actor_name = serializers.CharField(source="actor.display_name", read_only=True, default="")
 
     class Meta:
         model = OrderEvent
@@ -21,107 +42,159 @@ class OrderEventSerializer(serializers.ModelSerializer):
             "to_status",
             "actor",
             "actor_name",
-            "message",
+            "note",
+            "metadata",
             "created_at",
         )
+        read_only_fields = fields
 
 
 class OrderListSerializer(serializers.ModelSerializer):
-    number = serializers.CharField(read_only=True)
-    asset_name = serializers.CharField(source="asset.name", read_only=True)
-    asset_code = serializers.CharField(source="asset.code", read_only=True)
-    plant_unit = serializers.UUIDField(
-        source="asset.line.department.plant_unit_id", read_only=True
-    )
-    plant_unit_name = serializers.CharField(
-        source="asset.line.department.plant_unit.name", read_only=True
-    )
-    department_name = serializers.CharField(source="asset.line.department.name", read_only=True)
-    line_name = serializers.CharField(source="asset.line.name", read_only=True)
+    asset_detail = AssetSummarySerializer(source="asset", read_only=True)
+    assignee_name = serializers.SerializerMethodField()
+    assignee_display = serializers.SerializerMethodField()
+    assignee_active = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     priority_display = serializers.CharField(source="get_priority_display", read_only=True)
-    assignee_name = serializers.CharField(source="assignee.full_name", read_only=True, default=None)
-    deadline_state = serializers.SerializerMethodField()
+    origin = serializers.SerializerMethodField()
 
     class Meta:
         model = MaintenanceOrder
         fields = (
             "id",
             "number",
-            "title",
             "asset",
-            "asset_name",
-            "asset_code",
-            "plant_unit",
-            "plant_unit_name",
-            "department_name",
-            "line_name",
-            "status",
-            "status_display",
+            "asset_detail",
+            "description",
             "priority",
             "priority_display",
+            "due_date",
+            "status",
+            "status_display",
             "assignee",
             "assignee_name",
-            "due_date",
-            "deadline_state",
+            "assignee_display",
+            "assignee_active",
+            "due_state",
             "opened_at",
+            "started_at",
             "closed_at",
+            "closed_late",
+            "created_at",
+            "origin",
         )
         read_only_fields = fields
 
-    def get_deadline_state(self, obj) -> str:
-        annotated = getattr(obj, "deadline_status", None)
-        return annotated or deadline_state_for(obj)
+    def get_assignee_active(self, obj: MaintenanceOrder) -> bool | None:
+        if obj.assignee is None:
+            return None
+        return obj.assignee.is_active
+
+    def get_assignee_name(self, obj: MaintenanceOrder) -> str | None:
+        if not obj.assignee:
+            return None
+        return obj.assignee.display_name
+
+    def get_assignee_display(self, obj: MaintenanceOrder) -> str:
+        if not obj.assignee:
+            return "Sem responsável"
+        if not obj.assignee.is_active:
+            return "Sem responsável ativo"
+        return obj.assignee.display_name
+
+    def get_origin(self, obj: MaintenanceOrder) -> str | None:
+        if not self.context.get("origin"):
+            return None
+        return obj.asset.hierarchy_label
 
 
 class OrderDetailSerializer(OrderListSerializer):
-    requested_by_name = serializers.CharField(
-        source="requested_by.full_name", read_only=True, default=None
-    )
     events = OrderEventSerializer(many=True, read_only=True)
+    created_by_name = serializers.CharField(
+        source="created_by.display_name", read_only=True, default=""
+    )
 
     class Meta(OrderListSerializer.Meta):
-        fields = (*OrderListSerializer.Meta.fields, "description", "requested_by_name",
-                  "started_at", "executed_service", "hours_worked", "materials",
-                  "cancellation_reason", "closed_late", "created_at", "updated_at", "events")
+        fields = OrderListSerializer.Meta.fields + (
+            "executed_service",
+            "hours_worked",
+            "materials",
+            "cancel_reason",
+            "created_by",
+            "created_by_name",
+            "events",
+        )
         read_only_fields = fields
 
 
 class OrderCreateSerializer(serializers.Serializer):
     asset = serializers.PrimaryKeyRelatedField(
-        queryset=Asset.objects.filter(is_archived=False)
+        queryset=Asset.objects.all(),
+        error_messages={
+            "does_not_exist": "Ativo inexistente ou arquivado.",
+            "incorrect_type": "Identificador de ativo inválido.",
+            "required": "O ativo é obrigatório.",
+            "null": "O ativo é obrigatório.",
+        },
     )
-    title = serializers.CharField(max_length=160)
-    description = serializers.CharField()
+    description = serializers.CharField(allow_blank=False)
     priority = serializers.ChoiceField(
-        choices=OrderPriority.choices, default=OrderPriority.MEDIA
+        choices=MaintenanceOrder.Priority.choices,
+        required=False,
+        default=MaintenanceOrder.Priority.MEDIA,
     )
     due_date = serializers.DateField(required=False, allow_null=True)
+    status = serializers.ChoiceField(
+        choices=[MaintenanceOrder.Status.SOLICITADA, MaintenanceOrder.Status.ABERTA],
+        required=False,
+        default=MaintenanceOrder.Status.SOLICITADA,
+    )
 
-    def create(self, validated_data):
-        return create_order(actor=self.context["request"].user, **validated_data)
+    def validate_asset(self, asset: Asset) -> Asset:
+        if asset.is_archived:
+            raise serializers.ValidationError("O ativo está arquivado.")
+        return asset
 
 
-class OrderApproveSerializer(serializers.Serializer):
+class OrderUpdateSerializer(serializers.Serializer):
     due_date = serializers.DateField(required=False, allow_null=True)
-    priority = serializers.ChoiceField(choices=OrderPriority.choices, required=False)
+    priority = serializers.ChoiceField(choices=MaintenanceOrder.Priority.choices, required=False)
 
 
-class OrderAssignSerializer(serializers.Serializer):
-    assignee = serializers.IntegerField(required=False, allow_null=True)
+class ApproveSerializer(serializers.Serializer):
+    due_date = serializers.DateField(required=False, allow_null=True)
+    priority = serializers.ChoiceField(choices=MaintenanceOrder.Priority.choices, required=False)
 
 
-class OrderCloseSerializer(serializers.Serializer):
-    executed_service = serializers.CharField()
+class StartSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class CloseSerializer(serializers.Serializer):
+    executed_service = serializers.CharField(allow_blank=False)
     hours_worked = serializers.DecimalField(
-        max_digits=7, decimal_places=2, required=False, allow_null=True, min_value=0
+        max_digits=6, decimal_places=2, required=False, allow_null=True, min_value=0
     )
-    materials = serializers.CharField(required=False, allow_blank=True)
+    materials = serializers.CharField(required=False, allow_blank=True, default="")
+    note = serializers.CharField(required=False, allow_blank=True)
 
 
-class OrderCancelSerializer(serializers.Serializer):
-    reason = serializers.CharField()
+class CancelSerializer(serializers.Serializer):
+    cancel_reason = serializers.CharField(allow_blank=False)
 
 
-class OrderReopenSerializer(serializers.Serializer):
-    due_date = serializers.DateField(required=False, allow_null=True)
+class ReopenSerializer(serializers.Serializer):
+    due_date = serializers.DateField(required=True)
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class AssignSerializer(serializers.Serializer):
+    assignee = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(is_active=True),
+        required=True,
+        allow_null=True,
+        error_messages={
+            "does_not_exist": "Responsável inexistente ou inativo.",
+            "required": "Informe o responsável.",
+        },
+    )

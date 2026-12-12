@@ -1,124 +1,122 @@
-import { api } from './client'
-import type { AutocompleteAsset, AutocompleteLine, Asset, Department, PlantUnit, PlantUnitNode, ProductionLine, TreeNode } from '@/types/models'
+import { http } from './http'
+import type {
+  Asset,
+  AutocompleteItem,
+  InventoryTreeNode,
+  Order,
+  Paginated,
+  PlantUnit,
+  ProductionLine,
+  Department,
+  NodeKind,
+} from './types'
 
-export interface ListParams {
-  search?: string
-  plant_unit?: string
-  department?: string
-  line?: string
-  page?: number
-  page_size?: number
-  is_archived?: boolean | string
+export async function fetchTree(includeArchived = false): Promise<InventoryTreeNode[]> {
+  const { data } = await http.get<{ tree: InventoryTreeNode[] }>('/inventory/tree/', {
+    params: includeArchived ? { include_archived: 'true' } : {},
+  })
+  return data.tree
 }
 
-export async function fetchTree(plantUnitId?: string): Promise<PlantUnitNode[]> {
-  const { data } = await api.get<PlantUnitNode[]>('/inventory/tree/', {
-    params: plantUnitId ? { plant_unit: plantUnitId } : undefined,
+export async function autocompleteAssets(q: string): Promise<AutocompleteItem[]> {
+  if (q.trim().length < 3) return []
+  const { data } = await http.get<AutocompleteItem[]>('/inventory/assets/autocomplete/', {
+    params: { q },
   })
   return data
 }
 
-export async function fetchPlantUnits(params: ListParams = {}): Promise<{ count: number; results: PlantUnit[] }> {
-  const { data } = await api.get('/inventory/plant-units/', { params: { page_size: 200, ...params } })
-  return data
-}
-
-export async function createPlantUnit(payload: { name: string; code: string }): Promise<PlantUnit> {
-  const { data } = await api.post<PlantUnit>('/inventory/plant-units/', payload)
-  return data
-}
-
-export async function fetchDepartments(params: ListParams = {}): Promise<{ count: number; results: Department[] }> {
-  const { data } = await api.get('/inventory/departments/', { params: { page_size: 200, ...params } })
-  return data
-}
-
-export async function createDepartment(payload: {
-  plant_unit: string
-  name: string
-  code: string
-}): Promise<Department> {
-  const { data } = await api.post<Department>('/inventory/departments/', payload)
-  return data
-}
-
-export async function fetchLines(params: ListParams = {}): Promise<{ count: number; results: ProductionLine[] }> {
-  const { data } = await api.get('/inventory/lines/', { params: { page_size: 200, ...params } })
-  return data
-}
-
-export async function createLine(payload: {
-  department: string
-  name: string
-  code: string
-}): Promise<ProductionLine> {
-  const { data } = await api.post<ProductionLine>('/inventory/lines/', payload)
-  return data
-}
-
-export async function fetchAssets(params: ListParams = {}): Promise<{ count: number; results: Asset[] }> {
-  const { data } = await api.get('/inventory/assets/', { params: { page_size: 200, ...params } })
-  return data
-}
-
-export async function getAsset(id: string): Promise<Asset> {
-  const { data } = await api.get<Asset>(`/inventory/assets/${id}/`)
-  return data
-}
-
-export async function uploadAssetPhoto(id: string, file: File): Promise<Asset> {
-  const form = new FormData()
-  form.append('photo', file)
-  const { data } = await api.post<Asset>(`/inventory/assets/${id}/photo/`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+export async function autocompleteLines(q: string): Promise<AutocompleteItem[]> {
+  if (q.trim().length < 3) return []
+  const { data } = await http.get<AutocompleteItem[]>('/inventory/lines/autocomplete/', {
+    params: { q },
   })
-  return data
-}
-
-export async function deleteAssetPhoto(id: string): Promise<void> {
-  await api.delete(`/inventory/assets/${id}/photo/`)
-}
-
-export async function createAsset(payload: Partial<Asset> & { line: string; name: string; code: string }): Promise<Asset> {
-  const { data } = await api.post<Asset>('/inventory/assets/', payload)
-  return data
-}
-
-export async function updateAsset(id: string, payload: Partial<Asset>): Promise<Asset> {
-  const { data } = await api.patch<Asset>(`/inventory/assets/${id}/`, payload)
-  return data
-}
-
-export async function archiveAsset(id: string): Promise<Asset> {
-  const { data } = await api.post<Asset>(`/inventory/assets/${id}/archive/`)
-  return data
-}
-
-export async function unarchiveAsset(id: string): Promise<Asset> {
-  const { data } = await api.post<Asset>(`/inventory/assets/${id}/unarchive/`)
-  return data
-}
-
-export async function moveAsset(id: string, payload: { parent?: string | null; line?: string }): Promise<Asset> {
-  const { data } = await api.post<Asset>(`/inventory/assets/${id}/move/`, payload)
-  return data
-}
-
-export async function searchAssets(term: string): Promise<AutocompleteAsset[]> {
-  const { data } = await api.get<AutocompleteAsset[]>('/inventory/assets/autocomplete/', { params: { q: term } })
-  return data
-}
-
-export async function searchLines(term: string): Promise<AutocompleteLine[]> {
-  const { data } = await api.get<AutocompleteLine[]>('/inventory/lines/autocomplete/', { params: { q: term } })
   return data
 }
 
 export async function fetchNodeOrders(
-  nodeType: TreeNode['type'],
-  nodeId: string,
-  page = 1,
-): Promise<{ count: number; results: import('@/types/models').Order[]; node: { id: string; name: string; type: string } }> {
-  const { data } = await api.get(`/inventory/tree/${nodeType}/${nodeId}/orders/`, { params: { page } })
+  kind: NodeKind,
+  id: string,
+): Promise<{ orders: Order[]; orders_count: number; empty: boolean; empty_message: string }> {
+  const { data } = await http.get(`/inventory/nodes/${kind}/${id}/`)
+  return data
+}
+
+export interface NodePayload {
+  name: string
+  code: string
+  address?: string
+  plant_unit?: string
+  department?: string
+  line?: string
+  parent?: string | null
+  asset_type?: string
+  operational_status?: string
+}
+
+const endpoints: Record<string, string> = {
+  plant_unit: '/inventory/plant-units/',
+  department: '/inventory/departments/',
+  line: '/inventory/lines/',
+  asset: '/inventory/assets/',
+}
+
+export async function createNode(kind: NodeKind, payload: NodePayload): Promise<unknown> {
+  const { data } = await http.post(endpoints[kind], payload)
+  return data
+}
+
+export async function updateNode(
+  kind: NodeKind,
+  id: string,
+  payload: Partial<NodePayload>,
+): Promise<unknown> {
+  const { data } = await http.patch(`${endpoints[kind]}${id}/`, payload)
+  return data
+}
+
+export async function deleteNode(kind: NodeKind, id: string): Promise<void> {
+  await http.delete(`${endpoints[kind]}${id}/`)
+}
+
+export async function archiveNode(kind: NodeKind, id: string): Promise<void> {
+  await http.post(`${endpoints[kind]}${id}/archive/`)
+}
+
+export async function fetchAsset(id: string): Promise<Asset> {
+  const { data } = await http.get<Asset>(`/inventory/assets/${id}/`)
+  return data
+}
+
+export async function fetchLine(id: string): Promise<ProductionLine> {
+  const { data } = await http.get<ProductionLine>(`/inventory/lines/${id}/`)
+  return data
+}
+
+export async function listPlantUnits(): Promise<Paginated<PlantUnit>> {
+  const { data } = await http.get<Paginated<PlantUnit>>('/inventory/plant-units/', {
+    params: { page_size: 200 },
+  })
+  return data
+}
+
+export async function listDepartments(plantUnit?: string): Promise<Paginated<Department>> {
+  const { data } = await http.get<Paginated<Department>>('/inventory/departments/', {
+    params: { page_size: 200, ...(plantUnit ? { plant_unit: plantUnit } : {}) },
+  })
+  return data
+}
+
+export async function listLines(department?: string): Promise<Paginated<ProductionLine>> {
+  const { data } = await http.get<Paginated<ProductionLine>>('/inventory/lines/', {
+    params: { page_size: 200, ...(department ? { department } : {}) },
+  })
+  return data
+}
+
+export async function listAssets(params: Record<string, string> = {}): Promise<Paginated<Asset>> {
+  const { data } = await http.get<Paginated<Asset>>('/inventory/assets/', {
+    params: { page_size: 200, ...params },
+  })
   return data
 }

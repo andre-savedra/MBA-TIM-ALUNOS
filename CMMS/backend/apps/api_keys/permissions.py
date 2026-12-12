@@ -1,5 +1,3 @@
-"""Permissão por escopo de chave de API."""
-
 from __future__ import annotations
 
 from rest_framework.permissions import BasePermission
@@ -8,25 +6,19 @@ from apps.api_keys.models import ApiKey
 
 
 class HasApiScope(BasePermission):
-    """Exige que a chave de API possua todos os escopos da view.
+    """Exige o escopo declarado em ``view.required_api_scope`` para chaves de API.
 
-    Requisições autenticadas por JWT não são afetadas: o perfil do usuário já
-    limita o acesso. A view pode declarar ``required_scopes`` ou implementar
-    ``get_required_scopes()`` para variar por ação.
+    Usuários JWT não são limitados por escopo; continuam sujeitos às permissões
+    de perfil aplicadas em conjunto pela view.
     """
 
     message = "Escopo insuficiente para esta operação."
 
-    def has_permission(self, request, view) -> bool:
-        api_key = request.auth
-        if not isinstance(api_key, ApiKey):
+    def has_permission(self, request, view) -> bool:  # noqa: ANN001
+        scope = getattr(view, "required_api_scope", None)
+        if scope is None:
             return True
-
-        if hasattr(view, "get_required_scopes"):
-            required = set(view.get_required_scopes() or [])
-        else:
-            required = set(getattr(view, "required_scopes", []) or [])
-
-        if not required:
-            return True
-        return required.issubset(set(api_key.scopes or []))
+        auth = getattr(request, "auth", None)
+        if isinstance(auth, ApiKey):
+            return auth.has_scope(scope)
+        return True

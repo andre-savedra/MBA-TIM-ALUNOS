@@ -1,32 +1,31 @@
-# Python
-.venv/
-__pycache__/
-*.py[cod]
-*.sqlite3
-backend/db.sqlite3
-backend/staticfiles/
-backend/media/
-.pytest_cache/
-.ruff_cache/
-htmlcov/
-.coverage
-
-# Ferramentas locais de desenvolvimento (uv baixado no bootstrap)
-.tools/
-.tmp/
-
-# Ambiente
+# Segredos e ambientes
 .env
 .env.*
 !.env.example
 
-# Node / frontend
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+.azure/
+.azure-cli/
+db.sqlite3
+backend/staticfiles/*
+!backend/staticfiles/.gitkeep
+
+# Node / Vite
+.npm-cache/
 node_modules/
 frontend/dist/
 frontend/coverage/
+*.tsbuildinfo
 
-# Editores e SO
-.vscode/
-.idea/
-Thumbs.db
+# Editores / sistema
 .DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

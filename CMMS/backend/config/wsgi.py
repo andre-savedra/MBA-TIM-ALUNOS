@@ -1,4 +1,4 @@
-"""Ponto de entrada WSGI."""
+from __future__ import annotations
 
 import os
 

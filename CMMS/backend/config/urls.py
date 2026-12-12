@@ -1,44 +1,36 @@
-"""Rotas da API e serviço da SPA."""
+from __future__ import annotations
 
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import FileResponse, Http404
 from django.urls import include, path, re_path
+from django.views.generic import TemplateView
 
-from config.views import HealthView
+from apps.accounts.views import CookieTokenObtainPairView, CookieTokenRefreshView, LogoutView
+from apps.integrations.mcp_server.views import McpEndpointView
+from config.views import HealthView, SpaFallbackView
 
-api_v1 = [
+api_v1_patterns = [
     path("health", HealthView.as_view(), name="health"),
-    path("auth/", include("apps.accounts.urls")),
-    path("users/", include("apps.accounts.admin_urls")),
+    path("auth/jwt/create/", CookieTokenObtainPairView.as_view(), name="jwt-create"),
+    path("auth/jwt/refresh/", CookieTokenRefreshView.as_view(), name="jwt-refresh"),
+    path("auth/jwt/logout/", LogoutView.as_view(), name="jwt-logout"),
+    path("auth/", include("djoser.urls")),
+    path("accounts/", include("apps.accounts.urls")),
     path("api-keys/", include("apps.api_keys.urls")),
     path("inventory/", include("apps.inventory.urls")),
     path("orders/", include("apps.maintenance.urls")),
     path("telemetry/", include("apps.telemetry.urls")),
     path("powerbi/", include("apps.integrations.urls")),
-    path("mcp/", include("apps.integrations.mcp_urls")),
-    path("mqtt/", include("apps.integrations.mqtt_urls")),
+    path("integrations/", include("apps.integrations.admin_urls")),
 ]
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("api/v1/", include((api_v1, "api"), namespace="v1")),
-    path("auth/", include("djoser.urls")),
+    path("django-admin/", admin.site.urls),
+    path("api/v1/", include(api_v1_patterns)),
+    path("mcp", McpEndpointView.as_view(), name="mcp-endpoint"),
+    path("mcp/", McpEndpointView.as_view(), name="mcp-endpoint-slash"),
+    # Fallback do Vue Router: qualquer rota não-API devolve o index do build.
+    re_path(r"^(?!api/|django-admin/|mcp|static/).*$", SpaFallbackView.as_view(), name="spa"),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-
-def spa_index(request, path=""):
-    """Entrega o build do frontend para as rotas do Vue Router."""
-    index = settings.FRONTEND_DIST / "index.html"
-    if not index.exists():
-        raise Http404("Build do frontend não encontrado. Execute o build do frontend.")
-    return FileResponse(open(index, "rb"), content_type="text/html")
-
-
-urlpatterns += [
-    re_path(r"^(?!(?:api|admin|static|auth|mcp|media)/).*$", spa_index),
-]
+# Mantém a rota nomeada para testes de fumaça da SPA.
+spa_index = TemplateView.as_view(template_name="index.html")

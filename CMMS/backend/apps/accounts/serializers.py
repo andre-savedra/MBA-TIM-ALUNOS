@@ -1,17 +1,16 @@
-"""Serializers de usuário e de autenticação."""
-
 from __future__ import annotations
 
-from django.contrib.auth import authenticate
+from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from djoser.serializers import UserCreateSerializer as DjoserUserCreateSerializer
 from rest_framework import serializers
 
-from apps.accounts.models import BlockedRefreshToken, User
+User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
-    full_name = serializers.CharField(read_only=True)
-    capabilities = serializers.SerializerMethodField()
+    display_name = serializers.CharField(read_only=True)
+    role_display = serializers.CharField(source="get_role_display", read_only=True)
 
     class Meta:
         model = User
@@ -20,98 +19,100 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
-            "full_name",
+            "display_name",
             "role",
+            "role_display",
             "is_active",
+            "is_service_account",
             "date_joined",
             "last_login",
-            "capabilities",
         )
-        read_only_fields = ("id", "email", "role", "is_active", "date_joined", "last_login")
-
-    def get_capabilities(self, obj) -> list[str]:
-        from apps.accounts.permissions import capabilities_for
-
-        return capabilities_for(obj)
+        read_only_fields = fields
 
 
-class UserProfileSerializer(serializers.ModelSerializer):
-    """Atualização do próprio perfil: nome apenas."""
+class UserCreateSerializer(DjoserUserCreateSerializer):
+    """Cadastro via djoser; nunca devolve senha ou hash."""
 
-    full_name = serializers.CharField(read_only=True)
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False, allow_blank=True)
 
-    class Meta:
-        model = User
-        fields = ("id", "email", "first_name", "last_name", "full_name", "role")
-        read_only_fields = ("id", "email", "role")
-
-
-class UserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, validators=[validate_password])
-
-    class Meta:
+    class Meta(DjoserUserCreateSerializer.Meta):
         model = User
         fields = ("id", "email", "first_name", "last_name", "role", "password")
-        extra_kwargs = {"email": {"required": True}}
-
-    def validate_email(self, value: str) -> str:
-        email = value.strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError("Este e-mail já está em uso.")
-        return email
-
-    def create(self, validated_data):
-        password = validated_data.pop("password")
-        return User.objects.create_user(password=password, **validated_data)
+        extra_kwargs = {"password": {"write_only": True}}
 
 
-class UserUpdateSerializer(serializers.ModelSerializer):
+class UserAdminWriteSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False, allow_blank=False)
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False)
+
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "role", "is_active")
-        read_only_fields = ("id", "email")
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "role",
+            "is_active",
+            "is_service_account",
+            "password",
+        )
+        read_only_fields = ("id",)
+
+    def validate_email(self, value: str) -> str:
+        value = value.lower().strip()
+        qs = User.objects.filter(email=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Este e-mail já está em uso.")
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("role"):
+            raise serializers.ValidationError({"role": "O perfil é obrigatório."})
+        return attrs
+
+    def validate_password(self, value: str) -> str:
+        validate_password(value)
+        return value
+
+    def create(self, validated_data):
+        password = validated_data.pop("password", None)
+        if not password:
+            raise serializers.ValidationError({"password": "A senha inicial é obrigatória."})
+        from django.utils import timezone
+
+        return User.objects.create_user(
+            password=password, tokens_invalidated_at=timezone.now(), **validated_data
+        )
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
-        if instance.is_active is False:
-            from apps.accounts.services import deactivate_user
-
-            # Garante a liberação das ordens abertas também na edição.
-            deactivate_user(instance)
+        password = validated_data.pop("password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            validate_password(password, instance)
+            instance.set_password(password)
+            instance.tokens_invalidated_at = __import__(
+                "django.utils.timezone", fromlist=["now"]
+            ).now()
+        instance.save()
         return instance
 
 
-class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
-    password = serializers.CharField(trim_whitespace=False, write_only=True)
+class ResetPasswordSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
 
-    def validate(self, attrs):
-        email = attrs.get("email", "").strip().lower()
-        password = attrs.get("password", "")
-        user = authenticate(request=self.context.get("request"), username=email, password=password)
-        if user is None:
-            raise serializers.ValidationError(
-                {"detail": "E-mail ou senha inválidos."}, code="invalid_credentials"
-            )
-        if not user.is_active:
-            raise serializers.ValidationError(
-                {"detail": "Usuário desativado. Procure um administrador."}, code="inactive"
-            )
-        attrs["user"] = user
-        attrs["email"] = email
-        return attrs
-
-
-class SetPasswordSerializer(serializers.Serializer):
-    new_password = serializers.CharField(write_only=True)
-
-    def validate_new_password(self, value: str) -> str:
-        user = self.context.get("user")
-        validate_password(value, user)
+    def validate_password(self, value: str) -> str:
+        validate_password(value)
         return value
 
 
-class BlockedTokenSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BlockedRefreshToken
-        fields = ("id", "jti", "reason", "expires_at", "created_at")
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value: str) -> str:
+        validate_password(value)
+        return value

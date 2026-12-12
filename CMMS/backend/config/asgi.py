@@ -1,4 +1,10 @@
-"""Ponto de entrada ASGI, incluindo o servidor MCP opcional."""
+"""ASGI do CMMS-SENAI.
+
+O endpoint ``/mcp`` é servido pela aplicação Django (JSON-RPC sobre HTTP),
+autenticado por chave de API. O mesmo entrypoint atende browser e clientes MCP.
+"""
+
+from __future__ import annotations
 
 import os
 
@@ -6,8 +12,4 @@ from django.core.asgi import get_asgi_application
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
-django_application = get_asgi_application()
-
-from apps.integrations.mcp_app import build_asgi_app  # noqa: E402
-
-application = build_asgi_app(django_application)
+application = get_asgi_application()

@@ -1,12 +1,20 @@
+# CMMS-SENAI — pipeline de lint, testes, build e deploy em dois Azure Web Apps.
+#
+# Antes do primeiro uso:
+# 1. Crie a service connection "cmms-azure" (Azure Resource Manager) no Azure DevOps.
+# 2. Cadastre as variáveis da pipeline (Pipelines > Variables):
+#      azureSubscription = cmms-azure
+#      resourceGroupName = cmms-senai-rg-xxxxxx
+#      backendAppName    = cmms-senai-back-xxxxxx
+#      frontendAppName   = cmms-senai-front-xxxxxx
+#    (os valores são impressos por infra/deploy.sh ou infra/deploy.ps1)
+# 3. Segredos NÃO passam pela pipeline: ficam nas App Settings dos Web Apps,
+#    configuradas pelo Bicep/localmente via infra/main.bicep.
+
 trigger:
   branches:
     include:
       - main
-  paths:
-    exclude:
-      - openspec/**
-      - docs/**
-      - README.md
 
 pr:
   branches:
@@ -14,116 +22,210 @@ pr:
       - main
 
 variables:
-  # Variáveis sensíveis vêm do variable group ligado ao Key Vault.
-  - group: cmms-senai-secrets
-  - name: pythonVersion
-    value: '3.13'
-  - name: nodeVersion
-    value: '20.x'
-  - name: backendDir
-    value: 'backend'
-  - name: frontendDir
-    value: 'frontend'
+  pythonVersion: '3.13'
+  nodeVersion: '20.x'
+  uvVersion: '0.12.15'
+  azureSubscription: 'cmms-azure'
+  resourceGroupName: 'cmms-senai-rg'
+  backendAppName: 'cmms-senai-back'
+  frontendAppName: 'cmms-senai-front'
 
 stages:
-  - stage: Quality
-    displayName: 'Lint e testes'
+  - stage: Lint
+    displayName: Lint e segredos
     jobs:
-      - job: Backend
-        displayName: 'Backend (lint + testes + PostgreSQL)'
+      - job: BackendLint
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+          - task: astral-sh/setup-uv@v6
+            inputs:
+              version: $(uvVersion)
+          - script: |
+              cd backend
+              uv sync --frozen --dev
+              uv run ruff check .
+              uv run ruff format --check .
+            displayName: Ruff (backend)
+          - script: python scripts/verify_no_secrets.py .
+            displayName: Verificar segredos versionados
+
+      - job: FrontendLint
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+          - script: |
+              cd frontend
+              npm ci
+              npm run lint
+              npm run typecheck
+            displayName: ESLint e vue-tsc
+
+  - stage: Tests
+    displayName: Testes automatizados
+    dependsOn: Lint
+    jobs:
+      - job: BackendTests
+        displayName: pytest contra PostgreSQL
+        pool:
+          vmImage: ubuntu-latest
         services:
           postgres:
             image: postgres:16
             env:
               POSTGRES_USER: cmms
-              POSTGRES_PASSWORD: cmms
+              POSTGRES_PASSWORD: ci-only-password
               POSTGRES_DB: cmms_test
             ports:
               - 5432:5432
+            options: >-
+              --health-cmd "pg_isready -U cmms"
+              --health-interval 5s
+              --health-timeout 5s
+              --health-retries 10
         steps:
+          - checkout: self
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '$(pythonVersion)'
-          - script: |
-              curl -LsSf https://astral.sh/uv/install.sh | sh
-              echo "##vso[task.prependpath]$HOME/.local/bin"
-            displayName: 'Instalar uv'
-          - script: |
-              cd $(backendDir)
-              uv sync --group dev
-              uv run ruff check .
-            displayName: 'Instalar dependências e lint'
-          - script: |
-              cd $(backendDir)
-              uv run pytest
-            displayName: 'Testes com SQLite'
-            env:
-              SECRET_KEY: 'ci-only-secret-key'
-          - script: |
-              cd $(backendDir)
-              uv run pytest
-            displayName: 'Testes com PostgreSQL'
-            env:
-              SECRET_KEY: 'ci-only-secret-key'
-              DATABASE_URL: 'postgres://cmms:cmms@localhost:5432/cmms_test'
-
-      - job: Frontend
-        displayName: 'Frontend (lint + tipos + testes)'
-        pool:
-          vmImage: 'ubuntu-latest'
-        steps:
-          - task: UseNode@1
+              versionSpec: $(pythonVersion)
+          - task: astral-sh/setup-uv@v6
             inputs:
-              version: '$(nodeVersion)'
+              version: $(uvVersion)
           - script: |
-              cd $(frontendDir)
+              cd backend
+              uv sync --frozen --dev
+              uv run pytest --junitxml=$(Build.ArtifactStagingDirectory)/backend-tests.xml
+            displayName: pytest
+            env:
+              DEBUG: 'false'
+              SECRET_KEY: 'ci-only-secret-key'
+              ALLOWED_HOSTS: 'localhost,127.0.0.1,testserver'
+              DATABASE_URL: 'postgresql://cmms:ci-only-password@127.0.0.1:5432/cmms_test'
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '$(Build.ArtifactStagingDirectory)/backend-tests.xml'
+              failTaskOnFailedTests: true
+
+      - job: FrontendTests
+        displayName: Vitest e build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+          - script: |
+              cd frontend
               npm ci
-              npm run lint
-              npm run typecheck
               npm run test
-            displayName: 'Instalar, lint, tipos e testes'
-          - script: |
-              cd $(frontendDir)
               npm run build
-            displayName: 'Build do frontend'
-          - publish: $(frontendDir)/dist
-            artifact: frontend-dist
+            displayName: Vitest e build Vite
+
+  - stage: Build
+    displayName: Empacotar backend e frontend
+    dependsOn: Tests
+    jobs:
+      - job: Package
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+          - task: astral-sh/setup-uv@v6
+            inputs:
+              version: $(uvVersion)
+          - script: |
+              set -e
+              BACKEND_DROP="$(Build.ArtifactStagingDirectory)/backend-drop"
+              FRONTEND_DROP="$(Build.ArtifactStagingDirectory)/frontend-drop"
+              mkdir -p "$BACKEND_DROP/scripts" "$FRONTEND_DROP"
+
+              cd backend
+              uv export --frozen --no-dev --no-hashes --format requirements-txt > "$BACKEND_DROP/requirements.txt"
+              rsync -a \
+                --exclude '.venv' --exclude 'db.sqlite3' --exclude '__pycache__' \
+                --exclude '.pytest_cache' --exclude '.ruff_cache' --exclude '.mypy_cache' \
+                ./ "$BACKEND_DROP/backend/"
+              cp ../scripts/startup.sh "$BACKEND_DROP/scripts/startup.sh"
+
+              cd ../frontend
+              npm ci
+              npm run build
+              cp -R dist "$FRONTEND_DROP/dist"
+              cp server.mjs "$FRONTEND_DROP/server.mjs"
+
+            displayName: Preparar artefatos
+          - task: ArchiveFiles@2
+            displayName: Zip do backend
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/backend-drop
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/backend.zip
+              replaceExistingArchive: true
+          - task: ArchiveFiles@2
+            displayName: Zip do frontend
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/frontend-drop
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/frontend.zip
+              replaceExistingArchive: true
+          - publish: $(Build.ArtifactStagingDirectory)/backend.zip
+            artifact: backend-package
+          - publish: $(Build.ArtifactStagingDirectory)/frontend.zip
+            artifact: frontend-package
 
   - stage: Deploy
-    displayName: 'Deploy no Azure Web App'
-    dependsOn: Quality
+    displayName: Deploy no Azure App Service
+    dependsOn: Build
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
-      - deployment: WebApp
-        environment: 'cmms-senai-production'
+      - deployment: WebApps
+        environment: cmms-homolog
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: ubuntu-latest
         strategy:
           runOnce:
             deploy:
               steps:
-                - checkout: self
-                - task: UsePythonVersion@0
-                  inputs:
-                    versionSpec: '$(pythonVersion)'
-                - script: |
-                    cd $(backendDir)
-                    curl -LsSf https://astral.sh/uv/install.sh | sh
-                    echo "##vso[task.prependpath]$HOME/.local/bin"
-                    uv sync --no-dev
-                  displayName: 'Preparar backend'
                 - download: current
-                  artifact: frontend-dist
-                - task: CopyFiles@2
-                  inputs:
-                    sourceFolder: '$(Pipeline.Workspace)/frontend-dist'
-                    targetFolder: '$(Build.SourcesDirectory)/$(frontendDir)/dist'
+                  artifact: backend-package
+                - download: current
+                  artifact: frontend-package
                 - task: AzureWebApp@1
+                  displayName: Deploy backend
                   inputs:
-                    azureSubscription: 'cmms-senai-connection'
-                    appType: 'webAppLinux'
-                    appName: '$(CMMS_WEBAPP_NAME)'
-                    package: '$(Build.SourcesDirectory)'
-                    startupCommand: 'bash scripts/startup.sh'
+                    azureSubscription: $(azureSubscription)
+                    appType: webAppLinux
+                    appName: $(backendAppName)
+                    resourceGroupName: $(resourceGroupName)
+                    package: $(Pipeline.Workspace)/backend-package/backend.zip
+                    deploymentMethod: zipDeploy
+                    startUpCommand: 'bash scripts/startup.sh'
+                - task: AzureWebApp@1
+                  displayName: Deploy frontend
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appType: webAppLinux
+                    appName: $(frontendAppName)
+                    resourceGroupName: $(resourceGroupName)
+                    package: $(Pipeline.Workspace)/frontend-package/frontend.zip
+                    deploymentMethod: zipDeploy
+                    startUpCommand: 'node server.mjs'
