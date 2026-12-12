@@ -426,5 +426,24 @@
                 "file": "/Users/andrefelipesavedracruz/dev/Andre/Senai/MBA_TIM/REPO/MBA-TIM-ALUNOS/nodered/node_modules/@node-red/nodes/core/storage/23-watch.js"
             }
         }
+    },
+    "node-red-contrib-aedes": {
+        "name": "node-red-contrib-aedes",
+        "version": "1.4.2",
+        "local": true,
+        "user": true,
+        "nodes": {
+            "aedes-mqtt-broker": {
+                "name": "aedes-mqtt-broker",
+                "types": [
+                    "aedes broker"
+                ],
+                "enabled": true,
+                "local": true,
+                "user": false,
+                "module": "node-red-contrib-aedes",
+                "file": "/Users/andrefelipesavedracruz/dev/Andre/Senai/MBA_TIM/REPO/MBA-TIM-ALUNOS/nodered/node-red/userdir/node_modules/node-red-contrib-aedes/aedes.js"
+            }
+        }
     }
 }
