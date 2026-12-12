@@ -12,3 +12,6 @@ https://csn-api.oimelvin.com.br/swagger/index.html
 ws://20.25.177.183:80/mqtt
 turma
 5YfX7idcdcnfgCyvTCc8    
+
+
+senai/tim2026/professor/medicoes/0cdf340984cbae93dcc4d193
